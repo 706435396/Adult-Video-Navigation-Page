@@ -32,6 +32,19 @@
 
 也可以直接双击 `index.html`，以纯本地模式使用（数据存浏览器 localStorage）。
 
+## 自动部署
+
+推送到 `main` 分支后，GitHub Actions 会自动构建并发布到 GitHub Pages：
+
+1. `build_static.py` 读取 `data/navdata.json`，把后台数据注入前台，生成 `_site/index.html`
+2. 发布到 Pages，公网地址形如 `https://<用户名>.github.io/<仓库名>/`
+
+**工作流**：本地启动后台改数据 → 提交 `data/navdata.json` → push → 自动更新线上网址。
+
+> 注意：GitHub Pages 只托管静态前台，本地 Python 后台（管理页）不会上线。管理操作在本地完成，提交数据后由 Actions 同步到公网。
+
+首次使用需在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。
+
 ## 安全说明
 
 - 管理员密码以 SHA-256 加盐哈希存储，不保存明文

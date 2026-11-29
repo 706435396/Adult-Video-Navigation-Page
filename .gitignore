@@ -8,6 +8,9 @@ _wp_test.html
 _ext_test.html
 _wptest/
 
+# 本地构建产物（CI 中重新生成）
+_site/
+
 # Python 缓存
 __pycache__/
 *.pyc
