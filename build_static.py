@@ -8,16 +8,19 @@
   2. 把 state = load() 改为 state = clone(DEFAULT_DATA)，强制以发布数据为准，
      避免访客浏览器旧的 localStorage 覆盖线上数据
   3. 保留 fetch('/api/state') 逻辑——静态站返回 404 时会静默回退，不影响展示
+  4. 把仓库根目录的 CNAME 复制进 _site，保证自定义域名随每次部署保留
 """
 import os
 import re
 import json
+import shutil
 import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE, "data", "navdata.json")
 SRC_HTML = os.path.join(BASE, "index.html")
 SITE_DIR = os.path.join(BASE, "_site")
+CNAME_FILE = os.path.join(BASE, "CNAME")
 
 
 def main():
@@ -55,6 +58,15 @@ def main():
     out = os.path.join(SITE_DIR, "index.html")
     with open(out, "w", encoding="utf-8") as f:
         f.write(html)
+
+    # 3) 复制 CNAME 到发布目录（GitHub Pages 靠它识别自定义域名，且每次部署都要带上）
+    if os.path.isfile(CNAME_FILE):
+        shutil.copyfile(CNAME_FILE, os.path.join(SITE_DIR, "CNAME"))
+        with open(CNAME_FILE, "r", encoding="utf-8") as f:
+            domain = f.read().strip()
+        print("已写入 CNAME: %s" % domain)
+    else:
+        print("提示：仓库根目录无 CNAME 文件，本次构建不配置自定义域名")
 
     count = sum(len(c.get("links", [])) for c in data)
     print("构建完成：%d 个分类 / %d 个网址 -> %s" % (len(data), count, out))
