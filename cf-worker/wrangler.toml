@@ -1,0 +1,17 @@
+name = "nav-admin"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# 静态资源：前台 index.html / 后台 admin.html（/admin 路径由 worker.js 映射）
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# KV：网址数据 + 鉴权配置
+[[kv_namespaces]]
+binding = "NAV_DATA"
+id = "d48f4632dcf74b57821c1f42c4cef216"
+
+# 注意：INIT_PASSWORD（初始管理员密码）与 TOKEN_SECRET（token 签名密钥）
+# 通过 `wrangler secret put` 设置，不写入此文件、不提交、不落盘到配置。
+# 本地开发时用 .dev.vars（已加入 .gitignore）。
