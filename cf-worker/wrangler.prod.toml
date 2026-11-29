@@ -1,0 +1,21 @@
+name = "nav-admin"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# 静态资源：前台 index.html / 后台 admin.html（/admin 路径由 worker.js 映射）
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# KV：网址数据 + 鉴权配置（72tool.com 账户下的 NAV_DATA）
+[[kv_namespaces]]
+binding = "NAV_DATA"
+id = "7bdb9a80bd1b45cca370f1d7299d31a0"
+
+# 自定义域名（wrangler 自动创建 CF 证书 + DNS 记录）
+[[routes]]
+pattern = "cr.72tool.com"
+custom_domain = true
+
+# 注意：INIT_PASSWORD / TOKEN_SECRET 不写入配置文件。
+# 本账户已直接复制旧 KV 的 auth（含密码哈希），无需重新设置初始密码。
