@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="我的导航页">
+<title>我的导航页</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f9faff;
+    --border: #e7ebf2;
+    --text: #172033;
+    --text-muted: #6b7688;
+    --accent: #4f6ef7;
+    --accent-soft: #eef2ff;
+    --shadow: 0 2px 10px rgba(28, 45, 90, .05), 0 12px 28px rgba(28, 45, 90, .04);
+    --shadow-hover: 0 6px 18px rgba(55, 82, 160, .12), 0 18px 38px rgba(55, 82, 160, .09);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+
+  /* ---------- header ---------- */
+  .hero {
+    background: linear-gradient(135deg, #fdfdff 0%, #f2f6ff 55%, #eef3ff 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 42px 24px 30px;
+  }
+  .hero-inner { max-width: 1180px; margin: 0 auto; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 13px;
+    background: linear-gradient(135deg, #5b7cff, #7b5cf0);
+    box-shadow: 0 8px 18px rgba(91, 124, 255, .28);
+    display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 700;
+  }
+  .brand h1 { margin: 0; font-size: 25px; letter-spacing: -.4px; }
+  .brand p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+  .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600;
+    transition: .18s ease; white-space: nowrap;
+  }
+  .btn:hover { border-color: #c9d4f5; box-shadow: 0 4px 12px rgba(55, 82, 160, .1); transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 16px rgba(79, 110, 247, .25); }
+  .btn-primary:hover { background: #3e5ce8; border-color: #3e5ce8; }
+  .btn-ghost { background: transparent; }
+  .btn-danger { color: #d54848; border-color: #f0cdcd; }
+  .btn-danger:hover { background: #fff4f4; border-color: #e7a9a9; }
+  .btn-ext { background: linear-gradient(135deg, #eef2ff, #f5efff); border-color: #c7d2fe; color: #4f46e5; }
+  .btn-ext:hover { background: linear-gradient(135deg, #e3e9ff, #eee5ff); border-color: #a5b4fc; }
+  .btn-ext.ext-off { opacity: .55; }
+  .ext-only { display: inline-flex; }
+  code { background: #eef1f7; border: 1px solid #e2e7f0; border-radius: 5px; padding: 1px 5px; font-size: 12px; font-family: ui-monospace, Consolas, monospace; color: #4b5568; }
+
+  .search-wrap { margin-top: 26px; position: relative; max-width: 620px; }
+  .search-wrap svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #98a3b6; }
+  .search {
+    width: 100%; height: 48px; padding: 0 44px 0 46px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    box-shadow: var(--shadow); outline: none; font-size: 14px; color: var(--text);
+    transition: .2s ease;
+  }
+  .search::-webkit-search-cancel-button { display: none; }
+  .search::placeholder { color: #a0aabd; }
+  .search:focus { border-color: #aebffc; box-shadow: 0 0 0 4px rgba(79, 110, 247, .1), var(--shadow); }
+  .search-clear {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    border: 0; background: #f0f3f9; color: #7c879b; border-radius: 8px;
+    width: 26px; height: 26px; line-height: 1; display: none; place-items: center;
+  }
+  .search-clear.show { display: grid; }
+  .hero-hint { margin: 10px 2px 0; font-size: 12px; color: #98a3b6; }
+  .hero-hint kbd {
+    background: #fff; border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 5px; font-size: 11px; font-family: inherit; color: #7c879b;
+  }
+
+  /* ---------- sticky tabs ---------- */
+  .tabbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(255, 255, 255, .88);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .tabbar-inner {
+    max-width: 1180px; margin: 0 auto; padding: 0 24px;
+    display: flex; gap: 6px; align-items: center;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tabbar-inner::-webkit-scrollbar { display: none; }
+  .tab {
+    border: 0; background: transparent; color: var(--text-muted);
+    padding: 14px 15px 12px; font-size: 14px; font-weight: 600;
+    border-bottom: 2px solid transparent; white-space: nowrap; transition: .15s ease;
+  }
+  .tab:hover { color: var(--accent); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab .count { font-size: 11px; color: #a5aec0; margin-left: 5px; font-weight: 500; }
+  .tab.active .count { color: #8fa2f8; }
+
+  /* ---------- content ---------- */
+  main { max-width: 1180px; margin: 0 auto; padding: 30px 24px 80px; }
+  .section { margin-bottom: 38px; }
+  .section-head { display: flex; align-items: center; gap: 9px; margin-bottom: 16px; }
+  .section-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .section-head h2 { margin: 0; font-size: 17px; letter-spacing: -.2px; }
+  .section-head .num { font-size: 12px; color: #a0aabd; font-weight: 500; }
+  .section-head .add-mini {
+    margin-left: auto; border: 0; background: transparent; color: #9aa5b8;
+    font-size: 12px; padding: 5px 8px; border-radius: 7px;
+  }
+  .section-head .add-mini:hover { background: var(--accent-soft); color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 14px; }
+  .card {
+    position: relative; display: flex; align-items: center; gap: 13px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow); transition: .2s cubic-bezier(.2,.7,.3,1);
+    min-width: 0;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); border-color: #d4def8; }
+  .icon {
+    flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px;
+    display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 17px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .card-body { min-width: 0; flex: 1; }
+  .card-name, .card-desc, .card-host { display: block; }
+  .card-name { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-desc { font-size: 12px; color: var(--text-muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-host { font-size: 11px; color: #a5aec0; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; opacity: 0; transition: .15s ease; }
+  .card:hover .card-actions, .card:focus-within .card-actions { opacity: 1; }
+  .icon-btn {
+    border: 0; background: rgba(255,255,255,.94); color: #8c97ab; width: 25px; height: 25px;
+    border-radius: 7px; display: grid; place-items: center; padding: 0;
+  }
+  .icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn.del:hover { background: #fff0f0; color: #d54848; }
+  .empty {
+    text-align: center; padding: 70px 20px; color: var(--text-muted);
+    background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+  .empty .big { font-size: 38px; margin-bottom: 10px; }
+  .empty p { margin: 6px 0; font-size: 14px; }
+
+  /* ---------- modal ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 100; background: rgba(19, 28, 51, .38);
+    backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px;
+    animation: fade .16s ease;
+  }
+  .overlay[hidden] { display: none; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    width: min(460px, 100%); padding: 24px; box-shadow: 0 24px 70px rgba(20, 35, 75, .22);
+    animation: rise .2s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes rise { from { transform: translateY(12px) scale(.98); opacity: .6; } }
+  .modal h3 { margin: 0 0 4px; font-size: 18px; }
+  .modal .sub { margin: 0 0 20px; font-size: 12px; color: var(--text-muted); }
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-size: 12px; font-weight: 650; margin-bottom: 7px; color: #4b5568; }
+  .field input, .field select, .field textarea {
+    width: 100%; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; background: var(--surface-soft); color: var(--text); outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: #aebffc; box-shadow: 0 0 0 3px rgba(79, 110, 247, .1); background: #fff;
+  }
+  .field textarea { resize: vertical; min-height: 62px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+  .confirm-text { font-size: 14px; line-height: 1.7; color: #4b5568; }
+  .confirm-text strong { color: var(--text); }
+  .modal kbd {
+    display: inline-block; background: #f4f6fb; border: 1px solid var(--border);
+    border-bottom-width: 2px; border-radius: 6px; padding: 3px 9px;
+    font-size: 13px; font-weight: 700; font-family: inherit; color: var(--accent);
+    margin: 0 2px;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 16px);
+    background: #1f2a40; color: #fff; font-size: 13px; padding: 11px 18px;
+    border-radius: 10px; box-shadow: 0 10px 30px rgba(20,35,75,.25);
+    opacity: 0; pointer-events: none; transition: .22s ease; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- age gate ---------- */
+  .age-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: #151519;
+    display: grid; place-items: center; padding: 20px;
+  }
+  .age-overlay[hidden] { display: none; }
+  .age-card {
+    width: min(430px, 100%);
+    background: #1e1e23;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 14px;
+    padding: 34px 28px 26px;
+    text-align: center;
+    color: #f5f5f7;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55);
+    animation: rise .25s ease;
+  }
+  .age-moon {
+    font-size: 54px; line-height: 1;
+    filter: drop-shadow(0 6px 18px rgba(255, 170, 40, .35));
+    margin-bottom: 16px;
+  }
+  .age-title {
+    margin: 0 0 16px;
+    font-size: 24px; font-weight: 800; letter-spacing: .5px;
+    color: #ff9d17;
+  }
+  .age-lead {
+    margin: 0 0 12px;
+    font-size: 15px; font-weight: 700; line-height: 1.7;
+  }
+  .age-lead strong { color: #ff9d17; }
+  .age-desc {
+    margin: 0 0 26px;
+    font-size: 13px; color: #9b9ba4; line-height: 1.9;
+  }
+  .age-btn {
+    width: 100%; border-radius: 9px; padding: 13px 16px;
+    font-size: 14px; font-weight: 700; border: 1px solid transparent;
+    transition: .18s ease;
+  }
+  .age-btn + .age-btn { margin-top: 10px; }
+  .age-btn-yes {
+    background: #ff9d17; color: #1a1205;
+    box-shadow: 0 8px 22px rgba(255, 157, 23, .28);
+  }
+  .age-btn-yes:hover { background: #ffad33; transform: translateY(-1px); }
+  .age-btn-no {
+    background: transparent; color: #9b9ba4;
+    border-color: #3a3a42;
+  }
+  .age-btn-no:hover { background: rgba(255,255,255,.04); color: #d5d5da; }
+
+  footer { text-align: center; padding: 10px 20px 40px; color: #aab3c2; font-size: 12px; }
+  footer button { border: 0; background: transparent; color: #aab3c2; text-decoration: underline; font-size: 12px; }
+  footer button:hover { color: var(--accent); }
+
+  /* 后台统一管理：前台只读 */
+  body.server-mode #addCategoryBtn,
+  body.server-mode #addLinkBtn,
+  body.server-mode .card-actions,
+  body.server-mode .add-mini,
+  body.server-mode #resetBtn { display: none !important; }
+
+  @media (max-width: 640px) {
+    .hero { padding: 28px 18px 22px; }
+    .hero-top { align-items: flex-start; flex-direction: column; }
+    .brand h1 { font-size: 21px; }
+    .tabbar-inner { padding: 0 18px; }
+    main { padding: 24px 18px 60px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+    .card { padding: 13px; gap: 10px; }
+    .icon { width: 36px; height: 36px; font-size: 15px; }
+    .desktop-only, .ext-only { display: none !important; }
+    .card-actions { opacity: 1; }
+    .card-actions .icon-btn { width: 30px; height: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div>
+          <h1>我的导航页</h1>
+          <p>常用网址，一屏直达 · 点击卡片右上角可编辑</p>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-ext ext-only" id="extFavBtn" title="需安装「导航页一键书签」扩展">⚡ 一键加书签</button>
+        <button class="btn btn-ext ext-only" id="extBatchBtn" title="需安装「导航页一键书签」扩展">⚡ 批量加书签</button>
+        <button class="btn" id="favBtn" title="收藏本页">☆ 收藏本页</button>
+        <button class="btn" id="exportFavBtn" title="导出书签文件，可导入浏览器收藏夹">☆ 导出书签</button>
+        <button class="btn" id="addCategoryBtn">＋ 新建分类</button>
+        <button class="btn btn-primary" id="addLinkBtn">＋ 添加网址</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" class="search" type="search" placeholder="搜索名称、描述或网址…" autocomplete="off">
+      <button id="searchClear" class="search-clear" aria-label="清空搜索">✕</button>
+    </div>
+    <div class="hero-hint"><span class="desktop-only">按 <kbd>/</kbd> 快速聚焦搜索框 · </span>数据保存在本机浏览器</div>
+  </div>
+</header>
+
+<nav class="tabbar"><div class="tabbar-inner" id="tabs"></div></nav>
+
+<main id="content"></main>
+
+<footer>共 <span id="totalCount">0</span> 个网址 · <button id="resetBtn">恢复默认</button></footer>
+
+<div class="overlay" id="formOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <h3 id="formTitle">添加网址</h3>
+    <p class="sub">填写信息后会自动保存到本机浏览器</p>
+    <form id="linkForm">
+      <div class="field"><label for="fName">名称 *</label><input id="fName" maxlength="40" placeholder="例如：GitHub" required></div>
+      <div class="field"><label for="fUrl">网址 *</label><input id="fUrl" type="text" placeholder="https://github.com" required></div>
+      <div class="field"><label for="fDesc">描述</label><input id="fDesc" maxlength="60" placeholder="一句话说明这个网站"></div>
+      <div class="field">
+        <label for="fCat">分类 *</label>
+        <select id="fCat"></select>
+      </div>
+      <div class="field" id="newCatField" hidden><label for="fNewCat">新分类名称 *</label><input id="fNewCat" maxlength="20" placeholder="例如：我的收藏"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true">
+    <h3 id="confirmTitle">确认删除</h3>
+    <p class="sub">此操作不可撤销</p>
+    <p class="confirm-text" id="confirmText"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close>取消</button>
+      <button class="btn btn-danger" id="confirmOk">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="infoOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <h3 id="infoTitle">提示</h3>
+    <p class="confirm-text" id="infoBody" style="margin:12px 0 0"></p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" data-close>知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="age-overlay" id="ageOverlay">
+  <div class="age-card" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+    <div class="age-moon" aria-hidden="true">🌙</div>
+    <h2 class="age-title" id="ageTitle">成年内容访问确认</h2>
+    <p class="age-lead">本站内容仅面向 <strong>18 周岁及以上</strong> 成年读者。</p>
+    <p class="age-desc">继续访问即表示你已达到法定成年年龄，<br>并同意遵守本站内容规范。</p>
+    <button class="age-btn age-btn-yes" id="ageYes">我已满 18 岁，继续访问</button>
+    <button class="age-btn age-btn-no" id="ageNo">未满 18 岁，离开</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'my-navpage-data-v1';
+  var PALETTE = [
+    ['#5b7cff', '#7b5cf0'], ['#20b2aa', '#3f9cf0'], ['#ff8a5b', '#f45d8c'],
+    ['#f5a623', '#f2704a'], ['#7c6cf0', '#b06ce8'], ['#38bdf8', '#6366f1'],
+    ['#22c55e', '#0ea5a4'], ['#ec4899', '#f97316']
+  ];
+
+  var DEFAULT_DATA = [
+    { id: 'dev', name: '开发工具', links: [
+      { id: 'github', name: 'GitHub', url: 'https://github.com', desc: '代码托管与协作平台' },
+      { id: 'stackoverflow', name: 'Stack Overflow', url: 'https://stackoverflow.com', desc: '程序员问答社区' },
+      { id: 'mdn', name: 'MDN Web Docs', url: 'https://developer.mozilla.org/zh-CN/', desc: 'Web 技术权威文档' },
+      { id: 'npm', name: 'npm', url: 'https://www.npmjs.com', desc: 'JavaScript 包管理仓库' },
+      { id: 'vercel', name: 'Vercel', url: 'https://vercel.com', desc: '前端项目部署平台' },
+      { id: 'cloudflare', name: 'Cloudflare', url: 'https://dash.cloudflare.com', desc: 'CDN、DNS 与 Workers' },
+      { id: 'codepen', name: 'CodePen', url: 'https://codepen.io', desc: '前端代码在线演练场' },
+      { id: 'regex101', name: 'regex101', url: 'https://regex101.com', desc: '正则表达式在线调试' }
+    ]},
+    { id: 'ai', name: 'AI 工具', links: [
+      { id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com', desc: '通用对话大模型' },
+      { id: 'claude', name: 'Claude', url: 'https://claude.ai', desc: '长文本与代码能力强' },
+      { id: 'gemini', name: 'Gemini', url: 'https://gemini.google.com', desc: 'Google 多模态模型' },
+      { id: 'zhipu', name: '智谱 AI', url: 'https://open.bigmodel.cn', desc: '国产大模型开放平台' },
+      { id: 'hf', name: 'Hugging Face', url: 'https://huggingface.co', desc: '开源模型与数据集社区' },
+      { id: 'midjourney', name: 'Midjourney', url: 'https://www.midjourney.com', desc: 'AI 图像生成' }
+    ]},
+    { id: 'design', name: '设计资源', links: [
+      { id: 'figma', name: 'Figma', url: 'https://www.figma.com', desc: '在线界面设计与协作' },
+      { id: 'dribbble', name: 'Dribbble', url: 'https://dribbble.com', desc: '设计师作品社区' },
+      { id: 'behance', name: 'Behance', url: 'https://www.behance.net', desc: '创意作品展示平台' },
+      { id: 'unsplash', name: 'Unsplash', url: 'https://unsplash.com', desc: '免费高清图片素材' },
+      { id: 'iconfont', name: 'iconfont', url: 'https://www.iconfont.cn', desc: '阿里图标库' },
+      { id: 'colorhunt', name: 'Color Hunt', url: 'https://colorhunt.co', desc: '配色方案灵感库' }
+    ]},
+    { id: 'office', name: '效率办公', links: [
+      { id: 'docsqq', name: '腾讯文档', url: 'https://docs.qq.com', desc: '在线协作文档与表格' },
+      { id: 'feishu', name: '飞书', url: 'https://www.feishu.cn', desc: '一站式协作平台' },
+      { id: 'notion', name: 'Notion', url: 'https://www.notion.so', desc: '知识库与项目管理' },
+      { id: 'yuque', name: '语雀', url: 'https://www.yuque.com', desc: '团队文档与知识管理' },
+      { id: 'excalidraw', name: 'Excalidraw', url: 'https://excalidraw.com', desc: '手绘风在线白板' }
+    ]},
+    { id: 'service', name: '常用服务', links: [
+      { id: 'baidupandisk', name: '百度网盘', url: 'https://pan.baidu.com', desc: '云存储与文件分享' },
+      { id: 'gmail', name: 'Gmail', url: 'https://mail.google.com', desc: '电子邮件服务' },
+      { id: 'tencentcloud', name: '腾讯云', url: 'https://console.cloud.tencent.com', desc: '云服务管理控制台' },
+      { id: 'aliyun', name: '阿里云', url: 'https://home.console.aliyun.com', desc: '云服务管理控制台' },
+      { id: '12306', name: '12306', url: 'https://www.12306.cn', desc: '铁路车票官方购票' }
+    ]},
+    { id: 'read', name: '学习资讯', links: [
+      { id: 'juejin', name: '稀土掘金', url: 'https://juejin.cn', desc: '开发者技术社区' },
+      { id: 'sspai', name: '少数派', url: 'https://sspai.com', desc: '效率与数字生活指南' },
+      { id: 'zhihu', name: '知乎', url: 'https://www.zhihu.com', desc: '问答与内容社区' },
+      { id: 'ruanyf', name: '阮一峰的网络日志', url: 'https://www.ruanyifeng.com/blog/', desc: '科技与技术周报' },
+      { id: 'infoq', name: 'InfoQ', url: 'https://www.infoq.cn', desc: '企业级技术资讯' }
+    ]}
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state, currentCategory = 'all', query = '';
+  var editing = null, pendingConfirm = null, toastTimer = null;
+
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function isValid(data) {
+    return data && Array.isArray(data) && data.every(function (c) {
+      return c && typeof c.id === 'string' && typeof c.name === 'string' && Array.isArray(c.links);
+    });
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (isValid(parsed)) return parsed;
+      }
+    } catch (e) { /* 隐私模式或存储损坏时回退默认数据 */ }
+    return clone(DEFAULT_DATA);
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { toast('保存失败：浏览器存储不可用'); }
+  }
+
+  function esc(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function uid() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function normalizeUrl(raw) {
+    var value = String(raw || '').trim();
+    if (!value) return '';
+    if (!/^[a-zA-Z][a-zA-Z\d+.-]*:\/\//.test(value)) value = 'https://' + value;
+    var parsed;
+    try { parsed = new URL(value); } catch (e) { return ''; }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    return parsed.href;
+  }
+
+  function hostOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); }
+    catch (e) { return ''; }
+  }
+
+  function colorOf(text) {
+    var sum = 0, str = String(text || '');
+    for (var i = 0; i < str.length; i++) sum += str.charCodeAt(i);
+    var pair = PALETTE[sum % PALETTE.length];
+    return 'linear-gradient(135deg,' + pair[0] + ',' + pair[1] + ')';
+  }
+
+  function initialOf(name) {
+    var value = String(name || '?').trim();
+    return /[A-Za-z]/.test(value[0]) ? value[0].toUpperCase() : value[0];
+  }
+
+  function toast(message) {
+    var el = $('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function totalCount() {
+    return state.reduce(function (n, c) { return n + c.links.length; }, 0);
+  }
+
+  function renderTabs() {
+    var html = '<button class="tab' + (currentCategory === 'all' ? ' active' : '') + '" data-cat="all">全部<span class="count">' + totalCount() + '</span></button>';
+    state.forEach(function (cat) {
+      html += '<button class="tab' + (currentCategory === cat.id ? ' active' : '') + '" data-cat="' + esc(cat.id) + '">' +
+        esc(cat.name) + '<span class="count">' + cat.links.length + '</span></button>';
+    });
+    $('tabs').innerHTML = html;
+  }
+
+  function cardHtml(link, catId) {
+    return '<a class="card" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer">' +
+      '<span class="icon" style="background:' + colorOf(link.name) + '">' + esc(initialOf(link.name)) + '</span>' +
+      '<span class="card-body">' +
+        '<span class="card-name">' + esc(link.name) + '</span>' +
+        '<span class="card-desc">' + esc(link.desc || '—') + '</span>' +
+        '<span class="card-host">' + esc(hostOf(link.url)) + '</span>' +
+      '</span>' +
+      '<span class="card-actions">' +
+        '<button class="icon-btn" data-action="edit" data-cat="' + esc(catId) + '" data-id="' + esc(link.id) + '" title="编辑" aria-label="编辑">✎</button>' +
+        '<button class="icon-btn del" data-action="delete" data-cat="' + esc(catId) + '" data-id="' + esc(link.id) + '" title="删除" aria-label="删除">✕</button>' +
+      '</span>' +
+    '</a>';
+  }
+
+  function renderContent() {
+    var q = query.trim().toLowerCase();
+    var visibleCats = state.filter(function (cat) { return currentCategory === 'all' || cat.id === currentCategory; });
+    var html = '';
+    var shown = 0;
+
+    visibleCats.forEach(function (cat) {
+      var links = cat.links.filter(function (link) {
+        if (!q) return true;
+        return (link.name + ' ' + (link.desc || '') + ' ' + link.url).toLowerCase().indexOf(q) !== -1;
+      });
+      if (!links.length) return;
+      shown += links.length;
+      html += '<section class="section">' +
+        '<div class="section-head">' +
+          '<span class="section-dot" style="background:' + colorOf(cat.name) + '"></span>' +
+          '<h2>' + esc(cat.name) + '</h2><span class="num">' + links.length + ' 个</span>' +
+          '<button class="add-mini" data-add-cat="' + esc(cat.id) + '">＋ 添加</button>' +
+        '</div><div class="grid">' +
+        links.map(function (link) { return cardHtml(link, cat.id); }).join('') +
+        '</div></section>';
+    });
+
+    if (!shown) {
+      html = '<div class="empty"><div class="big">🔍</div><p>没有找到匹配的网址</p><p>换个关键词，或者添加一个新网址吧</p></div>';
+    }
+    $('content').innerHTML = html;
+    $('totalCount').textContent = totalCount();
+  }
+
+  function render() { renderTabs(); renderContent(); }
+
+  function fillCategorySelect(selectedId) {
+    var select = $('fCat');
+    select.innerHTML = state.map(function (cat) {
+      return '<option value="' + esc(cat.id) + '"' + (cat.id === selectedId ? ' selected' : '') + '>' + esc(cat.name) + '</option>';
+    }).join('') + '<option value="__new__">＋ 新建分类…</option>';
+  }
+
+  function toggleNewCat() {
+    $('newCatField').hidden = $('fCat').value !== '__new__';
+  }
+
+  function openForm(mode, catId, linkId) {
+    editing = mode === 'edit' ? { catId: catId, id: linkId } : null;
+    $('formTitle').textContent = mode === 'edit' ? '编辑网址' : '添加网址';
+    var defaultCat = state.length ? state[0].id : '__new__';
+    var link = null;
+    if (editing) {
+      var cat = state.find(function (c) { return c.id === catId; });
+      if (cat) link = cat.links.find(function (l) { return l.id === linkId; });
+      defaultCat = catId;
+    }
+    $('fName').value = link ? link.name : '';
+    $('fUrl').value = link ? link.url : '';
+    $('fDesc').value = link ? (link.desc || '') : '';
+    $('fNewCat').value = '';
+    fillCategorySelect(currentCategory !== 'all' && !link ? currentCategory : defaultCat);
+    toggleNewCat();
+    $('formOverlay').hidden = false;
+    setTimeout(function () { $('fName').focus(); }, 30);
+  }
+
+  function closeOverlays() {
+    $('formOverlay').hidden = true;
+    $('confirmOverlay').hidden = true;
+    $('infoOverlay').hidden = true;
+    editing = null;
+    pendingConfirm = null;
+  }
+
+  function openInfo(title, htmlText) {
+    $('infoTitle').textContent = title;
+    $('infoBody').innerHTML = htmlText;
+    $('infoOverlay').hidden = false;
+    setTimeout(function () { $('infoOverlay').querySelector('[data-close]').focus(); }, 30);
+  }
+
+  function openConfirm(title, htmlText, onOk) {
+    $('confirmTitle').textContent = title;
+    $('confirmText').innerHTML = htmlText;
+    pendingConfirm = onOk;
+    $('confirmOverlay').hidden = false;
+    setTimeout(function () { $('confirmOk').focus(); }, 30);
+  }
+
+  state = load();
+  render();
+
+  // 通过本地后台服务打开时，拉取服务端统一数据覆盖本地缓存（双击 file:// 打开则跳过）
+  if (location.protocol !== 'file:') {
+    fetch('/api/state', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r && r.ok && isValid(r.data)) {
+          state = r.data;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          // 后台统一管理模式下，前台转为只读：隐藏增删按钮，避免改动被下次加载覆盖
+          document.body.classList.add('server-mode');
+          var hint = document.querySelector('.hero-hint');
+          if (hint) hint.textContent = '网址由后台统一管理 · 如需修改请进入管理页';
+          render();
+        }
+      })
+      .catch(function () { /* 无服务时沿用本地数据 */ });
+  }
+
+  $('tabs').addEventListener('click', function (event) {
+    var btn = event.target.closest('.tab');
+    if (!btn) return;
+    currentCategory = btn.dataset.cat;
+    renderTabs();
+    renderContent();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  $('content').addEventListener('click', function (event) {
+    var addBtn = event.target.closest('[data-add-cat]');
+    if (addBtn) { event.preventDefault(); openForm('add', addBtn.dataset.addCat); return; }
+
+    var actionBtn = event.target.closest('[data-action]');
+    if (!actionBtn) return;
+    event.preventDefault();
+    event.stopPropagation();
+    var catId = actionBtn.dataset.cat, linkId = actionBtn.dataset.id;
+    var cat = state.find(function (c) { return c.id === catId; });
+    var link = cat && cat.links.find(function (l) { return l.id === linkId; });
+    if (!link) return;
+
+    if (actionBtn.dataset.action === 'edit') {
+      openForm('edit', catId, linkId);
+    } else {
+      openConfirm('删除网址', '确定删除 <strong>' + esc(link.name) + '</strong> 吗？', function () {
+        cat.links = cat.links.filter(function (l) { return l.id !== linkId; });
+        save(); render(); toast('已删除「' + link.name + '」');
+      });
+    }
+  });
+
+  $('addLinkBtn').addEventListener('click', function () { openForm('add'); });
+  $('addCategoryBtn').addEventListener('click', function () {
+    $('fCat').value = '__new__';
+    openForm('add');
+    $('fCat').value = '__new__';
+    toggleNewCat();
+  });
+  $('fCat').addEventListener('change', toggleNewCat);
+
+  $('linkForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var name = $('fName').value.trim();
+    var url = normalizeUrl($('fUrl').value);
+    var desc = $('fDesc').value.trim();
+    if (!name) { toast('请填写名称'); $('fName').focus(); return; }
+    if (!url) { toast('网址格式不正确'); $('fUrl').focus(); return; }
+
+    var catId = $('fCat').value;
+    var cat;
+    if (catId === '__new__') {
+      var newName = $('fNewCat').value.trim();
+      if (!newName) { toast('请填写新分类名称'); $('fNewCat').focus(); return; }
+      if (state.some(function (c) { return c.name === newName; })) { toast('该分类已存在'); return; }
+      cat = { id: uid(), name: newName, links: [] };
+      state.push(cat);
+    } else {
+      cat = state.find(function (c) { return c.id === catId; });
+    }
+    if (!cat) { toast('分类无效'); return; }
+
+    if (editing) {
+      var oldCat = state.find(function (c) { return c.id === editing.catId; });
+      var link = oldCat && oldCat.links.find(function (l) { return l.id === editing.id; });
+      if (!link) { toast('数据已变化，请重试'); return; }
+      if (oldCat !== cat) {
+        oldCat.links = oldCat.links.filter(function (l) { return l.id !== editing.id; });
+        link.id = uid();
+        cat.links.push(link);
+      }
+      link.name = name; link.url = url; link.desc = desc;
+    } else {
+      cat.links.push({ id: uid(), name: name, url: url, desc: desc });
+    }
+    var wasEditing = !!editing;
+    currentCategory = cat.id;
+    save(); render(); closeOverlays();
+    toast(wasEditing ? '已保存修改' : '已添加「' + name + '」');
+  });
+
+  $('confirmOk').addEventListener('click', function () {
+    var fn = pendingConfirm;
+    closeOverlays();
+    if (fn) fn();
+  });
+
+  document.querySelectorAll('[data-close]').forEach(function (btn) {
+    btn.addEventListener('click', closeOverlays);
+  });
+  document.querySelectorAll('.overlay').forEach(function (overlay) {
+    overlay.addEventListener('mousedown', function (event) {
+      if (event.target === overlay) closeOverlays();
+    });
+  });
+
+  var searchInput = $('search');
+  searchInput.addEventListener('input', function () {
+    query = searchInput.value;
+    $('searchClear').classList.toggle('show', query.length > 0);
+    renderContent();
+  });
+  $('searchClear').addEventListener('click', function () {
+    searchInput.value = '';
+    query = '';
+    this.classList.remove('show');
+    renderContent();
+    searchInput.focus();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      if (!$('formOverlay').hidden || !$('confirmOverlay').hidden) closeOverlays();
+      else if (searchInput.value) $('searchClear').click();
+      return;
+    }
+    var tag = (event.target.tagName || '').toLowerCase();
+    var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (event.key === '/' && !typing) { event.preventDefault(); searchInput.focus(); }
+  });
+
+  $('resetBtn').addEventListener('click', function () {
+    openConfirm('恢复默认', '将清除你添加或修改的全部网址，恢复为初始示例数据。', function () {
+      state = clone(DEFAULT_DATA);
+      currentCategory = 'all';
+      searchInput.value = '';
+      query = '';
+      $('searchClear').classList.remove('show');
+      save(); render(); toast('已恢复默认数据');
+    });
+  });
+
+  // ---------- 收藏夹功能 ----------
+  function getDevice() {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    if (/Mac/.test(ua)) return 'mac';
+    return 'desktop';
+  }
+
+  function favoriteGuide(device) {
+    if (device === 'ios') {
+      return '点屏幕底部的<strong>分享按钮</strong>（方框带向上箭头），选择<strong>「添加到主屏幕」</strong>' +
+        '即可像 App 一样放在桌面；也可选「添加书签」。';
+    }
+    if (device === 'android') {
+      return '点浏览器右上角的 <strong>⋮ 菜单</strong>，选择<strong>「添加到主屏幕」</strong>' +
+        '或「书签 → 添加书签」即可收藏本页。';
+    }
+    return '请按 <kbd>' + (device === 'mac' ? '⌘' : 'Ctrl') + '</kbd> + <kbd>D</kbd>，' +
+      '再点弹出框里的「完成」即可收藏本页。';
+  }
+
+  function fallbackFavorite(device) {
+    var done = false;
+    try {
+      if (window.external && window.external.addFavorite) {
+        done = !!window.external.addFavorite(location.href, document.title);
+      }
+    } catch (e) {}
+    if (done) {
+      toast('已添加到收藏夹');
+    } else {
+      openInfo('收藏本页', '出于浏览器安全限制，网页无法自动加入收藏夹。<br><br>' + favoriteGuide(device));
+    }
+  }
+
+  $('favBtn').addEventListener('click', function () {
+    var device = getDevice();
+    // 所有平台优先调起系统分享面板（手机含「添加到主屏幕/添加书签」，桌面可复制链接/分享）
+    if (navigator.share) {
+      navigator.share({ title: document.title, url: location.href })
+        .then(function () { toast('已调起系统分享'); })
+        .catch(function (err) {
+          if (!err || err.name === 'AbortError') return; // 用户主动取消，不打扰
+          fallbackFavorite(device);
+        });
+      return;
+    }
+    fallbackFavorite(device);
+  });
+
+  function buildBookmarksHtml() {
+    var lines = [
+      '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+      '<!-- This is an automatically generated file. -->',
+      '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+      '<TITLE>Bookmarks</TITLE>',
+      '<H1>Bookmarks</H1>',
+      '<DL><p>',
+      '    <DT><H3>我的导航页</H3>',
+      '    <DL><p>'
+    ];
+    state.forEach(function (cat) {
+      lines.push('        <DT><H3>' + esc(cat.name) + '</H3>');
+      lines.push('        <DL><p>');
+      cat.links.forEach(function (link) {
+        lines.push('            <DT><A HREF="' + esc(link.url) + '">' + esc(link.name) + '</A>');
+      });
+      lines.push('        </DL><p>');
+    });
+    lines.push('    </DL><p>');
+    lines.push('</DL><p>');
+    return lines.join('\n');
+  }
+
+  $('exportFavBtn').addEventListener('click', function () {
+    var blob = new Blob([buildBookmarksHtml()], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '我的导航页-书签.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    var device = getDevice();
+    var importTip = (device === 'ios' || device === 'android')
+      ? '手机浏览器大多不支持导入书签文件。建议直接在浏览器里打开该文件，逐个点开网址后手动收藏；或用「收藏本页」把导航页本身加到主屏幕。'
+      : '导入方法：打开浏览器书签管理器 → 右上角菜单 → 「导入书签」→ 选择该文件即可。';
+    openInfo('书签文件已下载', '已生成 <strong>我的导航页-书签.html</strong>，包含全部 ' + totalCount() +
+      ' 个网址（按分类整理）。<br><br>' + importTip);
+  });
+
+  // ---------- 浏览器扩展：真正一键加书签（零确认写入） ----------
+  var EXT_TAG = '__navBookmarkBridge';
+  var extReady = false;
+
+  function sendToExt(data) {
+    var msg = {};
+    Object.keys(data).forEach(function (k) { msg[k] = data[k]; });
+    msg[EXT_TAG] = true;
+    window.postMessage(msg, '*');
+  }
+
+  function updateExtButtons() {
+    var fav = $('extFavBtn'), batch = $('extBatchBtn');
+    if (!fav || !batch) return;
+    fav.classList.toggle('ext-off', !extReady);
+    batch.classList.toggle('ext-off', !extReady);
+    fav.textContent = extReady ? '⚡ 一键加书签' : '⚡ 一键加书签（需扩展）';
+    batch.textContent = extReady ? '⚡ 批量加书签（' + totalCount() + '）' : '⚡ 批量加书签（需扩展）';
+  }
+
+  function openExtInstallGuide() {
+    openInfo('安装「一键书签」扩展',
+      '要实现<strong>点一下直接写入书签、不弹任何确认框</strong>，需要安装一个浏览器扩展（Chrome / Edge）。<br><br>' +
+      '<strong>安装步骤：</strong><br>' +
+      '① 地址栏输入 <code>chrome://extensions</code>（Edge 用 <code>edge://extensions</code>）回车<br>' +
+      '② 打开右上角「开发者模式」<br>' +
+      '③ 点「加载已解压的扩展程序」，选择导航页文件夹下的 <code>bookmark-extension</code><br>' +
+      '④ 若你是直接双击打开本页（file://），还需在扩展详情页开启「允许访问文件网址」<br><br>' +
+      '装好后刷新本页，两个 ⚡ 按钮即可使用。扩展不上传任何数据，书签只写入你自己的浏览器。');
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== window || !e.data || e.data[EXT_TAG] !== true || !e.data.fromExtension) return;
+    if (e.data.type === 'READY' || e.data.type === 'PONG') {
+      extReady = true;
+      updateExtButtons();
+    } else if (e.data.type === 'RESULT') {
+      if (e.data.ok) toast(e.data.message || '已加入书签');
+      else openInfo('书签操作未完成', e.data.message || '未知错误');
+    }
+  });
+
+  $('extFavBtn').addEventListener('click', function () {
+    if (!extReady) { openExtInstallGuide(); return; }
+    sendToExt({ type: 'ADD_CURRENT', payload: { title: document.title, url: location.href } });
+  });
+
+  $('extBatchBtn').addEventListener('click', function () {
+    if (!extReady) { openExtInstallGuide(); return; }
+    sendToExt({
+      type: 'ADD_BATCH',
+      payload: {
+        categories: state.map(function (cat) {
+          return {
+            name: cat.name,
+            links: cat.links.map(function (link) { return { name: link.name, url: link.url }; })
+          };
+        }),
+        current: { title: document.title, url: location.href }
+      }
+    });
+  });
+
+  // 多次握手等待扩展内容脚本注入；未安装则保持「需扩展」提示状态
+  updateExtButtons();
+  sendToExt({ type: 'PING' });
+  [150, 600, 1500].forEach(function (delay) {
+    setTimeout(function () { if (!extReady) sendToExt({ type: 'PING' }); }, delay);
+  });
+
+  // ---------- 年龄验证门禁 ----------
+  var AGE_KEY = 'my-navpage-age-ok';
+  function ageVerified() {
+    try { return localStorage.getItem(AGE_KEY) === '1'; } catch (e) { return false; }
+  }
+  function closeAgeGate() { $('ageOverlay').hidden = true; }
+  if (ageVerified()) {
+    closeAgeGate();
+  } else {
+    document.body.style.overflow = 'hidden';
+    $('ageYes').addEventListener('click', function () {
+      try { localStorage.setItem(AGE_KEY, '1'); } catch (e) {}
+      document.body.style.overflow = '';
+      closeAgeGate();
+      toast('验证通过，欢迎访问');
+    });
+    $('ageNo').addEventListener('click', function () {
+      try { window.close(); } catch (e) {}
+      document.body.innerHTML = '<div style="display:grid;place-items:center;min-height:100vh;background:#151519;color:#9b9ba4;font-family:sans-serif;text-align:center;line-height:2">' +
+        '<div><div style="font-size:40px">🌙</div><div>抱歉，本站仅面向 18 周岁及以上成年读者。</div></div></div>';
+    });
+  }
+})();
+</script>
+</body>
+</html>

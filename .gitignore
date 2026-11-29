@@ -1,0 +1,17 @@
+# 敏感配置：管理员密码哈希与盐，绝不提交
+data/admin-config.json
+
+# 工作区记忆与临时测试文件
+.workbuddy/
+_phone_test.html
+_wp_test.html
+_ext_test.html
+_wptest/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 系统文件
+Thumbs.db
+.DS_Store
