@@ -41,35 +41,53 @@
   /* 分类 */
   .cat { border:1px solid var(--border); border-radius:12px; margin-bottom:12px; overflow:hidden; }
   .cat-head { display:flex; align-items:center; gap:10px; padding:12px 14px; background:#fafbfe; }
-  .cat-head input.catname { font-weight:650; border:0; background:transparent; flex:1; font-size:15px; }
-  .cat-head input.catname:focus { box-shadow:none; border-bottom:1px solid var(--accent); border-radius:0; }
+  /* 分类名：明确显示为可编辑输入框 */
+  .cat-head input.catname { font-weight:650; border:1px solid var(--border); background:#fff; flex:1;
+                            font-size:15px; padding:6px 10px; border-radius:7px; min-width:120px; }
+  .cat-head input.catname:hover { border-color:var(--accent); }
+  .cat-head input.catname:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(91,124,255,.12); }
   .links { padding:6px 14px 12px; }
   .link-row { display:flex; gap:8px; align-items:center; padding:7px 0; border-bottom:1px dashed #eef1f6; }
   .link-row:last-child { border-bottom:0; }
   .link-row input.f-name { flex:1.1; } .link-row input.f-url { flex:1.6; } .link-row input.f-desc { flex:1.3; }
   .link-row input { padding:7px 9px; font-size:12.5px; }
-  .icon-btn { border:0; background:transparent; cursor:pointer; color:var(--muted); font-size:16px; padding:4px 7px; border-radius:6px; }
-  .icon-btn:hover { background:#f0f3fa; color:var(--danger); }
+  .icon-btn { border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--muted);
+              font-size:15px; padding:5px 9px; border-radius:7px; transition:.16s; }
+  .icon-btn:hover { background:#fff1f1; border-color:#f0cdcd; color:var(--danger); }
   .add-link { margin-top:8px; }
   .toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .savebar { position:sticky; bottom:0; background:linear-gradient(180deg,transparent,#f5f7fb 20%);
-             padding:14px 0 6px; display:flex; justify-content:flex-end; gap:10px; align-items:center; }
-  .dirty { color:#d98a00; font-size:12px; }
+             padding:14px 0 6px; display:flex; justify-content:flex-end; gap:10px; align-items:center; z-index:5; }
+  .dirty { color:#d98a00; font-size:12px; font-weight:600; }
   .hidden { display:none !important; }
+  /* 未保存时保存按钮高亮提醒 */
+  .btn-pulse { box-shadow:0 0 0 3px rgba(217,138,0,.28); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 3px rgba(217,138,0,.28); }
+                     50% { box-shadow:0 0 0 7px rgba(217,138,0,.04); } }
+  /* 页面内弹窗（替代原生 confirm / prompt，避免被预览面板拦截） */
+  .overlay { position:fixed; inset:0; background:rgba(20,25,40,.45); display:flex;
+             align-items:center; justify-content:center; z-index:100; padding:18px; }
+  .modal { background:#fff; border-radius:14px; padding:24px; width:min(430px,100%);
+           box-shadow:0 18px 50px rgba(0,0,0,.22); }
+  .modal h3 { margin:0 0 12px; font-size:17px; }
+  .modal p { margin:0 0 12px; color:var(--muted); line-height:1.7; font-size:13px; }
+  .modal input { width:100%; margin-bottom:10px; }
+  .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
   .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
            background:#1f2430; color:#fff; padding:11px 20px; border-radius:10px; font-size:13px;
-           opacity:0; transition:.22s; pointer-events:none; z-index:99; }
+           opacity:0; transition:.22s; pointer-events:none; z-index:200; }
   .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   @media (max-width:640px){
     .link-row { flex-wrap:wrap; } .link-row input { min-width:calc(50% - 8px); }
     .cat-head { flex-wrap:wrap; }
+    .cat-head input.catname { flex-basis:100%; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>导航页 <span>后台管理</span></h1><div class="badge" id="badge">云端后台 · 数据保存在 Cloudflare KV · 改完前台实时生效</div></div>
+    <div><h1>导航页 <span>后台管理</span></h1><div class="badge" id="badge">云端后台 · 数据保存在 Cloudflare KV · 保存后前台实时生效</div></div>
     <div class="row" id="headerBtns">
       <button class="btn btn-sm" id="openSiteBtn">打开前台</button>
       <button class="btn btn-sm" id="pwdBtn">修改密码</button>
@@ -97,8 +115,20 @@
     </div>
     <div id="cats"></div>
     <div class="savebar">
-      <span class="dirty hidden" id="dirty">● 有未保存的修改</span>
+      <span class="dirty hidden" id="dirty">● 有未保存的修改，点右侧按钮保存后才会生效</span>
       <button class="btn btn-primary" id="saveBtn">保存全部更改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 页面内弹窗 -->
+<div class="overlay hidden" id="overlay">
+  <div class="modal" id="modalBox">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel">取消</button>
+      <button class="btn btn-primary" id="modalOk">确定</button>
     </div>
   </div>
 </div>
@@ -109,11 +139,11 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var token = sessionStorage.getItem('nav-admin-token') || '';
-  var state = [], dirty = false, toastTimer = null;
+  var state = [], dirty = false, toastTimer = null, modalCb = null;
 
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -127,7 +157,38 @@
       body: JSON.stringify(data || {})
     }).then(function (r) { return r.json(); });
   }
-  function markDirty() { dirty = true; $('dirty').classList.remove('hidden'); }
+  function markDirty() {
+    dirty = true;
+    $('dirty').classList.remove('hidden');
+    $('saveBtn').classList.add('btn-pulse');
+  }
+  function markClean() {
+    dirty = false;
+    $('dirty').classList.add('hidden');
+    $('saveBtn').classList.remove('btn-pulse');
+  }
+
+  // 页面内确认/输入弹窗（替代原生 confirm / prompt）
+  function openModal(title, bodyHtml, okText, cb) {
+    $('modalTitle').textContent = title;
+    $('modalBody').innerHTML = bodyHtml;
+    $('modalOk').textContent = okText || '确定';
+    modalCb = cb;
+    $('overlay').classList.remove('hidden');
+  }
+  function closeModal() { $('overlay').classList.add('hidden'); modalCb = null; }
+  $('modalCancel').addEventListener('click', closeModal);
+  $('overlay').addEventListener('click', function (e) { if (e.target === $('overlay')) closeModal(); });
+  $('modalOk').addEventListener('click', function () {
+    var cb = modalCb;
+    // 先收集输入框的值，再关闭弹窗，避免回调里取不到
+    var vals = {};
+    Array.prototype.forEach.call($('modalBody').querySelectorAll('input'), function (inp) {
+      if (inp.id) vals[inp.id] = inp.value;
+    });
+    closeModal();
+    if (cb) cb(vals);
+  });
 
   function showAdmin() {
     $('loginCard').classList.add('hidden');
@@ -155,24 +216,31 @@
   });
   $('openSiteBtn').addEventListener('click', function () { window.open('/', '_blank'); });
   $('reloadBtn').addEventListener('click', function () {
-    if (dirty && !confirm('有未保存的修改，重新加载将丢失。继续？')) return;
-    load();
+    if (!dirty) { load(); return; }
+    openModal('放弃未保存的修改？',
+      '<p>你有未保存的修改，重新加载将丢失这些改动。确定继续吗？</p>',
+      '继续加载', function () { load(); });
   });
 
   $('pwdBtn').addEventListener('click', function () {
-    var oldP = prompt('请输入当前密码'); if (oldP == null) return;
-    var newP = prompt('请输入新密码（至少 4 位）'); if (newP == null) return;
-    api('/api/password', { token: token, oldPassword: oldP, newPassword: newP }).then(function (r) {
-      if (r.ok) { token = ''; sessionStorage.removeItem('nav-admin-token'); showLogin('密码已修改，请重新登录'); toast('密码已修改'); }
-      else { toast(r.error || '修改失败'); }
-    });
+    openModal('修改管理员密码',
+      '<p>修改后当前会话会立即失效，需要用新密码重新登录。</p>' +
+      '<label for="mOldP">当前密码</label><input type="password" id="mOldP" placeholder="当前密码" autocomplete="current-password">' +
+      '<label for="mNewP">新密码（至少 4 位）</label><input type="password" id="mNewP" placeholder="新密码" autocomplete="new-password">',
+      '确认修改', function (vals) {
+        if (!vals.mOldP || !vals.mNewP) { toast('请填写当前密码和新密码'); return; }
+        api('/api/password', { token: token, oldPassword: vals.mOldP, newPassword: vals.mNewP }).then(function (r) {
+          if (r.ok) { token = ''; sessionStorage.removeItem('nav-admin-token'); showLogin('密码已修改，请重新登录'); toast('密码已修改'); }
+          else { toast(r.error || '修改失败'); }
+        });
+      });
   });
 
   function load() {
     fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r.ok) throw new Error(r.error || '加载失败');
       state = r.data || [];
-      dirty = false; $('dirty').classList.add('hidden');
+      markClean();
       render();
       var n = state.reduce(function (s, c) { return s + c.links.length; }, 0);
       $('stat').textContent = state.length + ' 个分类 · ' + n + ' 个网址';
@@ -185,11 +253,11 @@
       var el = document.createElement('div'); el.className = 'cat';
       var head = document.createElement('div'); head.className = 'cat-head';
       head.innerHTML =
-        '<input class="catname" value="' + esc(cat.name) + '" placeholder="分类名称">' +
+        '<input class="catname" value="' + esc(cat.name) + '" placeholder="点击这里修改分类名称" title="点击可直接修改分类名称">' +
         '<span class="badge">' + cat.links.length + ' 条</span>' +
         '<button class="btn btn-sm" data-act="up"' + (ci === 0 ? ' disabled' : '') + '>上移</button>' +
         '<button class="btn btn-sm" data-act="down"' + (ci === state.length - 1 ? ' disabled' : '') + '>下移</button>' +
-        '<button class="icon-btn" data-act="delcat" title="删除分类">🗑</button>';
+        '<button class="icon-btn" data-act="delcat" title="删除分类">🗑 删除</button>';
       head.querySelector('.catname').addEventListener('input', function () { cat.name = this.value; markDirty(); });
       head.querySelector('[data-act="up"]').addEventListener('click', function () {
         if (ci > 0) { var t = state[ci-1]; state[ci-1] = state[ci]; state[ci] = t; markDirty(); render(); }
@@ -198,7 +266,10 @@
         if (ci < state.length - 1) { var t = state[ci+1]; state[ci+1] = state[ci]; state[ci] = t; markDirty(); render(); }
       });
       head.querySelector('[data-act="delcat"]').addEventListener('click', function () {
-        if (confirm('删除分类「' + cat.name + '」及其全部网址？')) { state.splice(ci, 1); markDirty(); render(); }
+        openModal('删除分类',
+          '<p>确定删除分类「' + esc(cat.name) + '」及其全部 ' + cat.links.length + ' 条网址吗？</p>' +
+          '<p style="color:#d98a00">删除后记得点底部的「保存全部更改」才会真正生效。</p>',
+          '确认删除', function () { state.splice(ci, 1); markDirty(); render(); toast('已删除，请点「保存全部更改」'); });
       });
       el.appendChild(head);
 
@@ -209,11 +280,13 @@
           '<input class="f-name" value="' + esc(link.name) + '" placeholder="名称">' +
           '<input class="f-url" value="' + esc(link.url) + '" placeholder="https://网址">' +
           '<input class="f-desc" value="' + esc(link.desc || '') + '" placeholder="描述">' +
-          '<button class="icon-btn" title="删除">✕</button>';
+          '<button class="icon-btn" title="删除这条网址">✕</button>';
         row.querySelector('.f-name').addEventListener('input', function () { link.name = this.value; markDirty(); });
         row.querySelector('.f-url').addEventListener('input', function () { link.url = this.value; markDirty(); });
         row.querySelector('.f-desc').addEventListener('input', function () { link.desc = this.value; markDirty(); });
-        row.querySelector('.icon-btn').addEventListener('click', function () { cat.links.splice(li, 1); markDirty(); render(); });
+        row.querySelector('.icon-btn').addEventListener('click', function () {
+          cat.links.splice(li, 1); markDirty(); render(); toast('已删除网址，请点「保存全部更改」');
+        });
         links.appendChild(row);
       });
       var addBtn = document.createElement('button'); addBtn.className = 'btn btn-sm add-link'; addBtn.textContent = '＋ 添加网址';
@@ -229,6 +302,7 @@
 
   $('addCatBtn').addEventListener('click', function () {
     state.push({ id: uid('c'), name: '新分类', links: [] }); markDirty(); render();
+    toast('已新建分类，改好名称后点「保存全部更改」');
   });
 
   $('saveBtn').addEventListener('click', function () {
@@ -242,7 +316,7 @@
       if (!state[i].name.trim()) { toast('第 ' + (i+1) + ' 类未填名称'); return; }
     }
     api('/api/state', { token: token, data: state }).then(function (r) {
-      if (r.ok) { dirty = false; $('dirty').classList.add('hidden'); toast('已保存 ' + r.saved + ' 个分类'); load(); }
+      if (r.ok) { markClean(); toast('已保存 ' + r.saved + ' 个分类'); load(); }
       else if (r.error && r.error.indexOf('登录') >= 0) { token = ''; sessionStorage.removeItem('nav-admin-token'); showLogin('登录已过期，请重新登录'); }
       else toast(r.error || '保存失败');
     });
