@@ -129,6 +129,24 @@
     font-size: 12px; padding: 5px 8px; border-radius: 7px;
   }
   .section-head .add-mini:hover { background: var(--accent-soft); color: var(--accent); }
+  /* ---------- 分类详情头部 ---------- */
+  .cat-hero {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 22px 24px; margin-bottom: 28px; box-shadow: var(--shadow);
+  }
+  .cat-hero-icon {
+    flex: 0 0 auto; width: 56px; height: 56px; border-radius: 15px;
+    display: grid; place-items: center; color: #fff; font-size: 24px; font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .cat-hero-main { flex: 1; min-width: 200px; }
+  .cat-hero-crumb { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #a0aabd; margin-bottom: 5px; }
+  .cat-hero-crumb button { border: 0; background: transparent; color: var(--accent); padding: 0; font-size: 12px; font-weight: 600; }
+  .cat-hero-crumb button:hover { text-decoration: underline; }
+  .cat-hero h2 { margin: 0; font-size: 22px; letter-spacing: -.4px; }
+  .cat-hero p { margin: 5px 0 0; font-size: 13px; color: var(--text-muted); }
+  .cat-copy { white-space: nowrap; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 14px; }
   .card {
     position: relative; display: flex; align-items: center; gap: 13px;
@@ -283,6 +301,11 @@
     .desktop-only, .ext-only { display: none !important; }
     .card-actions { opacity: 1; }
     .card-actions .icon-btn { width: 30px; height: 30px; }
+    .cat-hero { padding: 16px; gap: 12px; }
+    .cat-hero-icon { width: 44px; height: 44px; font-size: 19px; border-radius: 12px; }
+    .cat-hero-main { flex-basis: calc(100% - 60px); }
+    .cat-hero h2 { font-size: 19px; }
+    .cat-copy { width: 100%; }
   }
 </style>
 </head>
@@ -514,6 +537,45 @@
     return state.reduce(function (n, c) { return n + c.links.length; }, 0);
   }
 
+  // ---------- 分类详情页面：URL 同步 ----------
+  // 分类用 ?cat=<id> 表示，分享该链接即可直达分类；file:// 下 pushState 不可用则回退到 hash
+  function catIdExists(id) {
+    return state.some(function (c) { return c.id === id; });
+  }
+  function readCatFromUrl() {
+    var id = '';
+    try {
+      var m = location.search.match(/[?&]cat=([^&]*)/);
+      if (m) id = decodeURIComponent(m[1]);
+    } catch (e) {}
+    if (!id && /^#cat=/.test(location.hash)) {
+      try { id = decodeURIComponent(location.hash.slice(5)); } catch (e) {}
+    }
+    return catIdExists(id) ? id : 'all';
+  }
+  function writeCatToUrl(push) {
+    var target;
+    try {
+      var params = new URLSearchParams(location.search);
+      if (currentCategory === 'all') params.delete('cat');
+      else params.set('cat', currentCategory);
+      var qs = params.toString();
+      target = location.pathname + (qs ? '?' + qs : '') + location.hash;
+      if (location.protocol !== 'file:' && push) history.pushState({ cat: currentCategory }, '', target);
+      else history.replaceState({ cat: currentCategory }, '', target);
+    } catch (e) {
+      // 极端环境（如某些 file:// 限制）静默失败，不影响功能
+    }
+  }
+  function updateDetailTitle() {
+    if (currentCategory === 'all') {
+      document.title = '我的导航页';
+      return;
+    }
+    var cat = state.find(function (c) { return c.id === currentCategory; });
+    document.title = (cat ? cat.name : '分类详情') + ' - 我的导航页';
+  }
+
   function renderTabs() {
     var html = '<button class="tab' + (currentCategory === 'all' ? ' active' : '') + '" data-cat="all">全部<span class="count">' + totalCount() + '</span></button>';
     state.forEach(function (cat) {
@@ -543,6 +605,22 @@
     var visibleCats = state.filter(function (cat) { return currentCategory === 'all' || cat.id === currentCategory; });
     var html = '';
     var shown = 0;
+
+    // 分类详情页头部：仅选中某个分类且无搜索词时显示
+    if (currentCategory !== 'all' && !q) {
+      var activeCat = state.find(function (c) { return c.id === currentCategory; });
+      if (activeCat) {
+        html += '<div class="cat-hero">' +
+          '<span class="cat-hero-icon" style="background:' + colorOf(activeCat.name) + '">' + esc(initialOf(activeCat.name)) + '</span>' +
+          '<div class="cat-hero-main">' +
+            '<div class="cat-hero-crumb"><button type="button" data-cat="all">全部</button><span>/</span><span>' + esc(activeCat.name) + '</span></div>' +
+            '<h2>' + esc(activeCat.name) + '</h2>' +
+            '<p>共 ' + activeCat.links.length + ' 个网址 · 独立分类页，可分享收藏</p>' +
+          '</div>' +
+          '<button type="button" class="btn cat-copy" id="copyCatLinkBtn">🔗 复制本页链接</button>' +
+        '</div>';
+      }
+    }
 
     visibleCats.forEach(function (cat) {
       var links = cat.links.filter(function (link) {
@@ -625,6 +703,8 @@
   }
 
   state = load();
+  currentCategory = readCatFromUrl();
+  updateDetailTitle();
   render();
 
   // 通过本地后台服务打开时，拉取服务端统一数据覆盖本地缓存（双击 file:// 打开则跳过）
@@ -639,6 +719,8 @@
           document.body.classList.add('server-mode');
           var hint = document.querySelector('.hero-hint');
           if (hint) hint.textContent = '网址由后台统一管理 · 如需修改请进入管理页';
+          if (!catIdExists(currentCategory)) currentCategory = 'all';
+          updateDetailTitle();
           render();
         }
       })
@@ -649,12 +731,42 @@
     var btn = event.target.closest('.tab');
     if (!btn) return;
     currentCategory = btn.dataset.cat;
+    writeCatToUrl(true);
+    updateDetailTitle();
     renderTabs();
     renderContent();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  window.addEventListener('popstate', function () {
+    currentCategory = readCatFromUrl();
+    updateDetailTitle();
+    renderTabs();
+    renderContent();
+  });
+
   $('content').addEventListener('click', function (event) {
+    // 分类详情头部：面包屑「全部」与复制链接
+    var crumb = event.target.closest('.cat-hero-crumb [data-cat]');
+    if (crumb) {
+      currentCategory = 'all';
+      writeCatToUrl(true);
+      updateDetailTitle();
+      renderTabs();
+      renderContent();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (event.target.closest('#copyCatLinkBtn')) {
+      var link = location.href.split('#')[0];
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(function () { toast('分类链接已复制，可分享给他人'); })
+          .catch(function () { openInfo('分类详情链接', '复制下方链接分享：<br><code>' + esc(link) + '</code>'); });
+      } else {
+        openInfo('分类详情链接', '复制下方链接分享：<br><code>' + esc(link) + '</code>');
+      }
+      return;
+    }
     var addBtn = event.target.closest('[data-add-cat]');
     if (addBtn) { event.preventDefault(); openForm('add', addBtn.dataset.addCat); return; }
 
@@ -722,6 +834,7 @@
     }
     var wasEditing = !!editing;
     currentCategory = cat.id;
+    writeCatToUrl(true); updateDetailTitle();
     save(); render(); closeOverlays();
     toast(wasEditing ? '已保存修改' : '已添加「' + name + '」');
   });
@@ -770,6 +883,7 @@
     openConfirm('恢复默认', '将清除你添加或修改的全部网址，恢复为初始示例数据。', function () {
       state = clone(DEFAULT_DATA);
       currentCategory = 'all';
+      writeCatToUrl(true); updateDetailTitle();
       searchInput.value = '';
       query = '';
       $('searchClear').classList.remove('show');
