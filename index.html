@@ -147,6 +147,30 @@
   .cat-hero h2 { margin: 0; font-size: 22px; letter-spacing: -.4px; }
   .cat-hero p { margin: 5px 0 0; font-size: 13px; color: var(--text-muted); }
   .cat-copy { white-space: nowrap; }
+  /* ---------- 多级分类：缩进分组 + 可折叠 ---------- */
+  details.group {
+    border: 1px solid var(--border); border-radius: 13px; background: var(--surface-soft);
+    margin: 12px 0; overflow: hidden; transition: .18s ease;
+  }
+  details.group[open] { background: var(--surface); box-shadow: var(--shadow); }
+  details.group > summary {
+    list-style: none; cursor: pointer; padding: 12px 15px;
+    display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650;
+    user-select: none;
+  }
+  details.group > summary::-webkit-details-marker { display: none; }
+  details.group > summary:hover { background: var(--accent-soft); }
+  .group-arrow { display: inline-block; font-size: 11px; color: #9aa5b8; transition: transform .18s ease; }
+  details.group[open] > summary .group-arrow { transform: rotate(90deg); }
+  .group-name { cursor: pointer; }
+  .group-name:hover { color: var(--accent); text-decoration: underline; }
+  .group .num { font-size: 11px; color: #a0aabd; font-weight: 500; }
+  .group-tools { margin-left: auto; display: flex; gap: 3px; align-items: center; }
+  .group-tools .icon-btn { width: 24px; height: 24px; font-size: 12px; }
+  .group-body { padding: 2px 15px 14px 32px; border-left: 2px solid var(--accent-soft); margin-left: 20px; }
+  .group-body .section { margin-bottom: 20px; }
+  .group-body .section-head h2 { font-size: 14px; }
+  .group-empty { font-size: 12px; color: #a5aec0; padding: 6px 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 14px; }
   .card {
     position: relative; display: flex; align-items: center; gap: 13px;
@@ -413,15 +437,21 @@
   ];
 
   var DEFAULT_DATA = [
-    { id: 'dev', name: '开发工具', links: [
-      { id: 'github', name: 'GitHub', url: 'https://github.com', desc: '代码托管与协作平台' },
-      { id: 'stackoverflow', name: 'Stack Overflow', url: 'https://stackoverflow.com', desc: '程序员问答社区' },
-      { id: 'mdn', name: 'MDN Web Docs', url: 'https://developer.mozilla.org/zh-CN/', desc: 'Web 技术权威文档' },
-      { id: 'npm', name: 'npm', url: 'https://www.npmjs.com', desc: 'JavaScript 包管理仓库' },
-      { id: 'vercel', name: 'Vercel', url: 'https://vercel.com', desc: '前端项目部署平台' },
-      { id: 'cloudflare', name: 'Cloudflare', url: 'https://dash.cloudflare.com', desc: 'CDN、DNS 与 Workers' },
-      { id: 'codepen', name: 'CodePen', url: 'https://codepen.io', desc: '前端代码在线演练场' },
-      { id: 'regex101', name: 'regex101', url: 'https://regex101.com', desc: '正则表达式在线调试' }
+    { id: 'dev', name: '开发工具', links: [], children: [
+      { id: 'dev-code', name: '代码托管', links: [
+        { id: 'github', name: 'GitHub', url: 'https://github.com', desc: '代码托管与协作平台' },
+        { id: 'codepen', name: 'CodePen', url: 'https://codepen.io', desc: '前端代码在线演练场' }
+      ]},
+      { id: 'dev-docs', name: '文档与工具', links: [
+        { id: 'stackoverflow', name: 'Stack Overflow', url: 'https://stackoverflow.com', desc: '程序员问答社区' },
+        { id: 'mdn', name: 'MDN Web Docs', url: 'https://developer.mozilla.org/zh-CN/', desc: 'Web 技术权威文档' },
+        { id: 'regex101', name: 'regex101', url: 'https://regex101.com', desc: '正则表达式在线调试' }
+      ]},
+      { id: 'dev-deploy', name: '部署与依赖', links: [
+        { id: 'npm', name: 'npm', url: 'https://www.npmjs.com', desc: 'JavaScript 包管理仓库' },
+        { id: 'vercel', name: 'Vercel', url: 'https://vercel.com', desc: '前端项目部署平台' },
+        { id: 'cloudflare', name: 'Cloudflare', url: 'https://dash.cloudflare.com', desc: 'CDN、DNS 与 Workers' }
+      ]}
     ]},
     { id: 'ai', name: 'AI 工具', links: [
       { id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com', desc: '通用对话大模型' },
@@ -463,26 +493,96 @@
   ];
 
   var $ = function (id) { return document.getElementById(id); };
-  var state, currentCategory = 'all', query = '';
+  var state, currentPath = [], query = '';   // currentPath: 分类 id 路径数组，[] 表示"全部"
   var editing = null, pendingConfirm = null, toastTimer = null;
+  var COLLAPSE_KEY = 'my-navpage-collapsed-v1';
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
+  // 递归补齐字段，兼容旧的扁平数据（旧节点没有 children）
+  function normalizeNode(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (typeof node.id !== 'string' || typeof node.name !== 'string') return null;
+    if (!Array.isArray(node.links)) node.links = [];
+    node.links = node.links.filter(function (l) { return l && typeof l.id === 'string'; });
+    if (!Array.isArray(node.children)) node.children = [];
+    node.children = node.children.map(normalizeNode).filter(Boolean);
+    return node;
+  }
+  function normalizeData(data) {
+    if (!Array.isArray(data)) return null;
+    return data.map(normalizeNode).filter(Boolean);
+  }
+
   function isValid(data) {
-    return data && Array.isArray(data) && data.every(function (c) {
-      return c && typeof c.id === 'string' && typeof c.name === 'string' && Array.isArray(c.links);
+    return Array.isArray(data) && data.every(function validNode(c) {
+      return c && typeof c.id === 'string' && typeof c.name === 'string' &&
+        Array.isArray(c.links) &&
+        (!c.children || (Array.isArray(c.children) && c.children.every(validNode)));
     });
+  }
+
+  // 递归统计节点（含所有子孙）的网址总数
+  function countLinks(node) {
+    var n = (node.links || []).length;
+    (node.children || []).forEach(function (c) { n += countLinks(c); });
+    return n;
+  }
+  function totalCount() {
+    return state.reduce(function (n, c) { return n + countLinks(c); }, 0);
+  }
+
+  // 按 id 路径定位节点，返回沿途节点数组；路径无效返回 []
+  function resolvePath(path) {
+    var nodes = [], list = state;
+    for (var i = 0; i < path.length; i++) {
+      var found = null;
+      for (var j = 0; j < list.length; j++) { if (list[j].id === path[i]) { found = list[j]; break; } }
+      if (!found) return [];
+      nodes.push(found);
+      list = found.children || [];
+    }
+    return nodes;
+  }
+  // 按节点 id 在整棵树中查找，返回 {node, path:[id,...]}
+  function findById(id, list, prefix) {
+    list = list || state; prefix = prefix || [];
+    for (var i = 0; i < list.length; i++) {
+      var node = list[i];
+      if (node.id === id) return { node: node, path: prefix.concat([id]) };
+      var deep = findById(id, node.children || [], prefix.concat([id]));
+      if (deep) return deep;
+    }
+    return null;
+  }
+
+  function loadCollapsed() {
+    try {
+      var raw = localStorage.getItem(COLLAPSE_KEY);
+      var set = raw ? JSON.parse(raw) : [];
+      return Array.isArray(set) ? set : [];
+    } catch (e) { return []; }
+  }
+  function saveCollapsed(list) {
+    try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  var collapsed = loadCollapsed();
+  function isCollapsed(id) { return collapsed.indexOf(id) !== -1; }
+  function toggleCollapsed(id) {
+    var i = collapsed.indexOf(id);
+    if (i === -1) collapsed.push(id); else collapsed.splice(i, 1);
+    saveCollapsed(collapsed);
   }
 
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        var parsed = JSON.parse(raw);
+        var parsed = normalizeData(JSON.parse(raw));
         if (isValid(parsed)) return parsed;
       }
     } catch (e) { /* 隐私模式或存储损坏时回退默认数据 */ }
-    return clone(DEFAULT_DATA);
+    return normalizeData(clone(DEFAULT_DATA));
   }
 
   function save() {
@@ -533,54 +633,44 @@
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
 
-  function totalCount() {
-    return state.reduce(function (n, c) { return n + c.links.length; }, 0);
-  }
-
-  // ---------- 分类详情页面：URL 同步 ----------
-  // 分类用 ?cat=<id> 表示，分享该链接即可直达分类；file:// 下 pushState 不可用则回退到 hash
-  function catIdExists(id) {
-    return state.some(function (c) { return c.id === id; });
-  }
+  // ---------- 分类详情页面：URL 同步（支持多级路径） ----------
+  // 分类路径用 ?cat=a/b/c 表示（id 以 / 分隔），分享即可直达任意层级；file:// 下用 hash 回退
   function readCatFromUrl() {
-    var id = '';
+    var raw = '';
     try {
       var m = location.search.match(/[?&]cat=([^&]*)/);
-      if (m) id = decodeURIComponent(m[1]);
+      if (m) raw = decodeURIComponent(m[1]);
     } catch (e) {}
-    if (!id && /^#cat=/.test(location.hash)) {
-      try { id = decodeURIComponent(location.hash.slice(5)); } catch (e) {}
+    if (!raw && /^#cat=/.test(location.hash)) {
+      try { raw = decodeURIComponent(location.hash.slice(5)); } catch (e) {}
     }
-    return catIdExists(id) ? id : 'all';
+    var path = raw ? raw.split('/').filter(Boolean) : [];
+    return resolvePath(path).length === path.length ? path : [];
   }
   function writeCatToUrl(push) {
     var target;
     try {
       var params = new URLSearchParams(location.search);
-      if (currentCategory === 'all') params.delete('cat');
-      else params.set('cat', currentCategory);
+      if (!currentPath.length) params.delete('cat');
+      else params.set('cat', currentPath.join('/'));
       var qs = params.toString();
       target = location.pathname + (qs ? '?' + qs : '') + location.hash;
-      if (location.protocol !== 'file:' && push) history.pushState({ cat: currentCategory }, '', target);
-      else history.replaceState({ cat: currentCategory }, '', target);
-    } catch (e) {
-      // 极端环境（如某些 file:// 限制）静默失败，不影响功能
-    }
+      if (location.protocol !== 'file:' && push) history.pushState({ cat: currentPath.join('/') }, '', target);
+      else history.replaceState({ cat: currentPath.join('/') }, '', target);
+    } catch (e) {}
   }
   function updateDetailTitle() {
-    if (currentCategory === 'all') {
-      document.title = '我的导航页';
-      return;
-    }
-    var cat = state.find(function (c) { return c.id === currentCategory; });
-    document.title = (cat ? cat.name : '分类详情') + ' - 我的导航页';
+    var nodes = resolvePath(currentPath);
+    if (!nodes.length) { document.title = '我的导航页'; return; }
+    document.title = nodes[nodes.length - 1].name + ' - 我的导航页';
   }
 
   function renderTabs() {
-    var html = '<button class="tab' + (currentCategory === 'all' ? ' active' : '') + '" data-cat="all">全部<span class="count">' + totalCount() + '</span></button>';
+    var html = '<button class="tab' + (!currentPath.length ? ' active' : '') + '" data-cat="">全部<span class="count">' + totalCount() + '</span></button>';
     state.forEach(function (cat) {
-      html += '<button class="tab' + (currentCategory === cat.id ? ' active' : '') + '" data-cat="' + esc(cat.id) + '">' +
-        esc(cat.name) + '<span class="count">' + cat.links.length + '</span></button>';
+      var active = currentPath.length && currentPath[0] === cat.id;
+      html += '<button class="tab' + (active ? ' active' : '') + '" data-cat="' + esc(cat.id) + '">' +
+        esc(cat.name) + '<span class="count">' + countLinks(cat) + '</span></button>';
     });
     $('tabs').innerHTML = html;
   }
@@ -600,47 +690,86 @@
     '</a>';
   }
 
-  function renderContent() {
-    var q = query.trim().toLowerCase();
-    var visibleCats = state.filter(function (cat) { return currentCategory === 'all' || cat.id === currentCategory; });
-    var html = '';
-    var shown = 0;
+  function linkMatches(link, q) {
+    return !q || (link.name + ' ' + (link.desc || '') + ' ' + link.url).toLowerCase().indexOf(q) !== -1;
+  }
 
-    // 分类详情页头部：仅选中某个分类且无搜索词时显示
-    if (currentCategory !== 'all' && !q) {
-      var activeCat = state.find(function (c) { return c.id === currentCategory; });
-      if (activeCat) {
-        html += '<div class="cat-hero">' +
-          '<span class="cat-hero-icon" style="background:' + colorOf(activeCat.name) + '">' + esc(initialOf(activeCat.name)) + '</span>' +
-          '<div class="cat-hero-main">' +
-            '<div class="cat-hero-crumb"><button type="button" data-cat="all">全部</button><span>/</span><span>' + esc(activeCat.name) + '</span></div>' +
-            '<h2>' + esc(activeCat.name) + '</h2>' +
-            '<p>共 ' + activeCat.links.length + ' 个网址 · 独立分类页，可分享收藏</p>' +
-          '</div>' +
-          '<button type="button" class="btn cat-copy" id="copyCatLinkBtn">🔗 复制本页链接</button>' +
-        '</div>';
+  // 递归渲染一个节点的「本级网址区 + 子分类分组」；showTitle=false 时省略本级标题（分组 summary 已显示）
+  function renderNode(node, q, level, pathPrefix, counters, showTitle) {
+    var html = '';
+    var links = (node.links || []).filter(function (l) { return linkMatches(l, q); });
+    if (links.length) {
+      counters.shown += links.length;
+      if (showTitle !== false) {
+        html += '<section class="section"><div class="section-head">' +
+          '<span class="section-dot" style="background:' + colorOf(node.name) + '"></span>' +
+          '<h2>' + esc(node.name) + '</h2><span class="num">' + links.length + ' 个</span>' +
+          '<button class="add-mini" data-add-cat="' + esc(node.id) + '">＋ 添加</button>' +
+        '</div><div class="grid">' + links.map(function (link) { return cardHtml(link, node.id); }).join('') + '</div></section>';
+      } else {
+        html += '<div class="grid">' + links.map(function (link) { return cardHtml(link, node.id); }).join('') + '</div>';
       }
     }
 
-    visibleCats.forEach(function (cat) {
-      var links = cat.links.filter(function (link) {
-        if (!q) return true;
-        return (link.name + ' ' + (link.desc || '') + ' ' + link.url).toLowerCase().indexOf(q) !== -1;
+    (node.children || []).forEach(function (child) {
+      var childHtml = renderNode(child, q, level + 1, pathPrefix.concat([child.id]), counters, false);
+      if (!childHtml) return;
+      var myPath = pathPrefix.concat([child.id]).join('/');
+      var open = q || !isCollapsed(child.id);   // 搜索时强制展开
+      html += '<details class="group" data-group="' + esc(child.id) + '"' + (open ? ' open' : '') + '>' +
+        '<summary>' +
+          '<span class="group-arrow">▶</span>' +
+          '<span class="section-dot" style="background:' + colorOf(child.name) + '"></span>' +
+          '<span class="group-name" data-open-cat="' + esc(myPath) + '" title="点击进入该子分类详情页">' + esc(child.name) + '</span>' +
+          '<span class="num">' + countLinks(child) + ' 个</span>' +
+          '<span class="group-tools">' +
+            '<button class="icon-btn" data-add-cat="' + esc(child.id) + '" title="在此子分类添加网址">＋</button>' +
+            '<button class="icon-btn" data-open-cat="' + esc(myPath) + '" title="进入详情页">↗</button>' +
+          '</span>' +
+        '</summary>' +
+        '<div class="group-body">' + childHtml + '</div>' +
+      '</details>';
+    });
+    return html;
+  }
+
+  function renderContent() {
+    var q = query.trim().toLowerCase();
+    var nodes = resolvePath(currentPath);
+    var html = '';
+    var counters = { shown: 0 };
+
+    // 分类详情页头部：选中某个分类（任意层级）且无搜索词时显示
+    if (nodes.length && !q) {
+      var active = nodes[nodes.length - 1];
+      var crumb = '<button type="button" data-open-cat="">全部</button>';
+      nodes.forEach(function (n, i) {
+        crumb += '<span>/</span>';
+        if (i === nodes.length - 1) crumb += '<span>' + esc(n.name) + '</span>';
+        else crumb += '<button type="button" data-open-cat="' + esc(nodes.slice(0, i + 1).map(function (x) { return x.id; }).join('/')) + '">' + esc(n.name) + '</button>';
       });
-      if (!links.length) return;
-      shown += links.length;
-      html += '<section class="section">' +
-        '<div class="section-head">' +
-          '<span class="section-dot" style="background:' + colorOf(cat.name) + '"></span>' +
-          '<h2>' + esc(cat.name) + '</h2><span class="num">' + links.length + ' 个</span>' +
-          '<button class="add-mini" data-add-cat="' + esc(cat.id) + '">＋ 添加</button>' +
-        '</div><div class="grid">' +
-        links.map(function (link) { return cardHtml(link, cat.id); }).join('') +
-        '</div></section>';
+      html += '<div class="cat-hero">' +
+        '<span class="cat-hero-icon" style="background:' + colorOf(active.name) + '">' + esc(initialOf(active.name)) + '</span>' +
+        '<div class="cat-hero-main">' +
+          '<div class="cat-hero-crumb">' + crumb + '</div>' +
+          '<h2>' + esc(active.name) + '</h2>' +
+          '<p>共 ' + countLinks(active) + ' 个网址' +
+          ((active.children || []).length ? ' · ' + active.children.length + ' 个子分类' : '') +
+          ' · 独立分类页，可分享收藏</p>' +
+        '</div>' +
+        '<button type="button" class="btn cat-copy" id="copyCatLinkBtn">🔗 复制本页链接</button>' +
+      '</div>';
+    }
+
+    var roots = nodes.length ? [nodes[nodes.length - 1]] : state;
+    roots.forEach(function (cat) {
+      // 详情页头部已显示名称，省略本级标题；但在搜索时保留以便识别
+      var body = renderNode(cat, q, 0, [cat.id], counters, !!(nodes.length && !q) ? false : true);
+      if (body) html += body;
     });
 
-    if (!shown) {
-      html = '<div class="empty"><div class="big">🔍</div><p>没有找到匹配的网址</p><p>换个关键词，或者添加一个新网址吧</p></div>';
+    if (!counters.shown) {
+      html += '<div class="empty"><div class="big">🔍</div><p>没有找到匹配的网址</p><p>换个关键词，或者添加一个新网址吧</p></div>';
     }
     $('content').innerHTML = html;
     $('totalCount').textContent = totalCount();
@@ -648,11 +777,18 @@
 
   function render() { renderTabs(); renderContent(); }
 
+  // 平铺整棵分类树到下拉框，用层级缩进显示
   function fillCategorySelect(selectedId) {
-    var select = $('fCat');
-    select.innerHTML = state.map(function (cat) {
-      return '<option value="' + esc(cat.id) + '"' + (cat.id === selectedId ? ' selected' : '') + '>' + esc(cat.name) + '</option>';
-    }).join('') + '<option value="__new__">＋ 新建分类…</option>';
+    var options = [];
+    function walk(list, depth) {
+      list.forEach(function (node) {
+        options.push('<option value="' + esc(node.id) + '"' + (node.id === selectedId ? ' selected' : '') + '>' +
+          (depth ? '　'.repeat(depth) + '└ ' : '') + esc(node.name) + '</option>');
+        walk(node.children || [], depth + 1);
+      });
+    }
+    walk(state, 0);
+    $('fCat').innerHTML = options.join('') + '<option value="__new__">＋ 新建一级分类…</option>';
   }
 
   function toggleNewCat() {
@@ -665,15 +801,17 @@
     var defaultCat = state.length ? state[0].id : '__new__';
     var link = null;
     if (editing) {
-      var cat = state.find(function (c) { return c.id === catId; });
-      if (cat) link = cat.links.find(function (l) { return l.id === linkId; });
-      defaultCat = catId;
+      var hit = findById(catId);
+      if (hit) { link = hit.node.links.find(function (l) { return l.id === linkId; }); defaultCat = catId; }
     }
     $('fName').value = link ? link.name : '';
     $('fUrl').value = link ? link.url : '';
     $('fDesc').value = link ? (link.desc || '') : '';
     $('fNewCat').value = '';
-    fillCategorySelect(currentCategory !== 'all' && !link ? currentCategory : defaultCat);
+    // 当前详情页节点优先作为默认分类
+    var nodes = resolvePath(currentPath);
+    var preferred = link ? defaultCat : (nodes.length ? nodes[nodes.length - 1].id : defaultCat);
+    fillCategorySelect(preferred);
     toggleNewCat();
     $('formOverlay').hidden = false;
     setTimeout(function () { $('fName').focus(); }, 30);
@@ -703,7 +841,7 @@
   }
 
   state = load();
-  currentCategory = readCatFromUrl();
+  currentPath = readCatFromUrl();
   updateDetailTitle();
   render();
 
@@ -713,13 +851,13 @@
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (r && r.ok && isValid(r.data)) {
-          state = r.data;
+          state = normalizeData(r.data);
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           // 后台统一管理模式下，前台转为只读：隐藏增删按钮，避免改动被下次加载覆盖
           document.body.classList.add('server-mode');
           var hint = document.querySelector('.hero-hint');
           if (hint) hint.textContent = '网址由后台统一管理 · 如需修改请进入管理页';
-          if (!catIdExists(currentCategory)) currentCategory = 'all';
+          if (resolvePath(currentPath).length !== currentPath.length) currentPath = [];
           updateDetailTitle();
           render();
         }
@@ -727,34 +865,41 @@
       .catch(function () { /* 无服务时沿用本地数据 */ });
   }
 
-  $('tabs').addEventListener('click', function (event) {
-    var btn = event.target.closest('.tab');
-    if (!btn) return;
-    currentCategory = btn.dataset.cat;
+  function navigateTo(path) {
+    currentPath = path;
     writeCatToUrl(true);
     updateDetailTitle();
     renderTabs();
     renderContent();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  $('tabs').addEventListener('click', function (event) {
+    var btn = event.target.closest('.tab');
+    if (!btn) return;
+    navigateTo(btn.dataset.cat ? [btn.dataset.cat] : []);
   });
 
   window.addEventListener('popstate', function () {
-    currentCategory = readCatFromUrl();
+    currentPath = readCatFromUrl();
     updateDetailTitle();
     renderTabs();
     renderContent();
   });
 
   $('content').addEventListener('click', function (event) {
-    // 分类详情头部：面包屑「全部」与复制链接
-    var crumb = event.target.closest('.cat-hero-crumb [data-cat]');
-    if (crumb) {
-      currentCategory = 'all';
-      writeCatToUrl(true);
-      updateDetailTitle();
-      renderTabs();
-      renderContent();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    // 进入子分类详情页（面包屑 / 分组名 / ↗ 按钮）
+    var openEl = event.target.closest('[data-open-cat]');
+    if (openEl) {
+      var raw = openEl.dataset.openCat;
+      navigateTo(raw ? raw.split('/').filter(Boolean) : []);
+      return;
+    }
+    // 折叠分组（点 summary 空白处/箭头），但不干扰内部按钮与进入详情
+    var summary = event.target.closest('details.group > summary');
+    if (summary && !event.target.closest('button, [data-open-cat]')) {
+      var det = summary.parentNode;
+      setTimeout(function () { toggleCollapsed(det.dataset.group); }, 0);
       return;
     }
     if (event.target.closest('#copyCatLinkBtn')) {
@@ -768,14 +913,15 @@
       return;
     }
     var addBtn = event.target.closest('[data-add-cat]');
-    if (addBtn) { event.preventDefault(); openForm('add', addBtn.dataset.addCat); return; }
+    if (addBtn) { event.preventDefault(); event.stopPropagation(); openForm('add', addBtn.dataset.addCat); return; }
 
     var actionBtn = event.target.closest('[data-action]');
     if (!actionBtn) return;
     event.preventDefault();
     event.stopPropagation();
     var catId = actionBtn.dataset.cat, linkId = actionBtn.dataset.id;
-    var cat = state.find(function (c) { return c.id === catId; });
+    var hit = findById(catId);
+    var cat = hit && hit.node;
     var link = cat && cat.links.find(function (l) { return l.id === linkId; });
     if (!link) return;
 
@@ -807,20 +953,22 @@
     if (!url) { toast('网址格式不正确'); $('fUrl').focus(); return; }
 
     var catId = $('fCat').value;
-    var cat;
+    var cat, catPath;
     if (catId === '__new__') {
       var newName = $('fNewCat').value.trim();
       if (!newName) { toast('请填写新分类名称'); $('fNewCat').focus(); return; }
-      if (state.some(function (c) { return c.name === newName; })) { toast('该分类已存在'); return; }
-      cat = { id: uid(), name: newName, links: [] };
+      cat = { id: uid(), name: newName, links: [], children: [] };
       state.push(cat);
+      catPath = [cat.id];
     } else {
-      cat = state.find(function (c) { return c.id === catId; });
+      var hit = findById(catId);
+      if (!hit) { toast('分类无效'); return; }
+      cat = hit.node; catPath = hit.path;
     }
-    if (!cat) { toast('分类无效'); return; }
 
     if (editing) {
-      var oldCat = state.find(function (c) { return c.id === editing.catId; });
+      var oldHit = findById(editing.catId);
+      var oldCat = oldHit && oldHit.node;
       var link = oldCat && oldCat.links.find(function (l) { return l.id === editing.id; });
       if (!link) { toast('数据已变化，请重试'); return; }
       if (oldCat !== cat) {
@@ -833,7 +981,7 @@
       cat.links.push({ id: uid(), name: name, url: url, desc: desc });
     }
     var wasEditing = !!editing;
-    currentCategory = cat.id;
+    currentPath = catPath;
     writeCatToUrl(true); updateDetailTitle();
     save(); render(); closeOverlays();
     toast(wasEditing ? '已保存修改' : '已添加「' + name + '」');
@@ -881,8 +1029,8 @@
 
   $('resetBtn').addEventListener('click', function () {
     openConfirm('恢复默认', '将清除你添加或修改的全部网址，恢复为初始示例数据。', function () {
-      state = clone(DEFAULT_DATA);
-      currentCategory = 'all';
+      state = normalizeData(clone(DEFAULT_DATA));
+      currentPath = [];
       writeCatToUrl(true); updateDetailTitle();
       searchInput.value = '';
       query = '';
@@ -953,14 +1101,17 @@
       '    <DT><H3>我的导航页</H3>',
       '    <DL><p>'
     ];
-    state.forEach(function (cat) {
-      lines.push('        <DT><H3>' + esc(cat.name) + '</H3>');
-      lines.push('        <DL><p>');
-      cat.links.forEach(function (link) {
-        lines.push('            <DT><A HREF="' + esc(link.url) + '">' + esc(link.name) + '</A>');
+    function walkNode(node, depth) {
+      var pad = new Array(depth + 2).join('    ');
+      lines.push(pad + '<DT><H3>' + esc(node.name) + '</H3>');
+      lines.push(pad + '<DL><p>');
+      node.links.forEach(function (link) {
+        lines.push(pad + '    <DT><A HREF="' + esc(link.url) + '">' + esc(link.name) + '</A>');
       });
-      lines.push('        </DL><p>');
-    });
+      (node.children || []).forEach(function (child) { walkNode(child, depth + 1); });
+      lines.push(pad + '</DL><p>');
+    }
+    state.forEach(function (cat) { walkNode(cat, 1); });
     lines.push('    </DL><p>');
     lines.push('</DL><p>');
     return lines.join('\n');
@@ -1033,17 +1184,20 @@
 
   $('extBatchBtn').addEventListener('click', function () {
     if (!extReady) { openExtInstallGuide(); return; }
+    // 递归展平：每个节点一个文件夹（子分类用 "父/子" 命名，保持层级可读）
+    var categories = [];
+    function walk(node, prefix) {
+      var name = prefix ? prefix + '/' + node.name : node.name;
+      categories.push({
+        name: name,
+        links: node.links.map(function (link) { return { name: link.name, url: link.url }; })
+      });
+      (node.children || []).forEach(function (child) { walk(child, name); });
+    }
+    state.forEach(function (cat) { walk(cat, ''); });
     sendToExt({
       type: 'ADD_BATCH',
-      payload: {
-        categories: state.map(function (cat) {
-          return {
-            name: cat.name,
-            links: cat.links.map(function (link) { return { name: link.name, url: link.url }; })
-          };
-        }),
-        current: { title: document.title, url: location.href }
-      }
+      payload: { categories: categories, current: { title: document.title, url: location.href } }
     });
   });
 

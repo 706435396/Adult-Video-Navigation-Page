@@ -93,8 +93,12 @@ async function getData(env) {
   return initData;
 }
 function validData(data) {
-  return Array.isArray(data) && data.every(c =>
-    c && typeof c.id === 'string' && typeof c.name === 'string' && Array.isArray(c.links));
+  function validNode(n) {
+    return n && typeof n.id === 'string' && typeof n.name === 'string' &&
+      Array.isArray(n.links) &&
+      (n.children === undefined || (Array.isArray(n.children) && n.children.every(validNode)));
+  }
+  return Array.isArray(data) && data.every(validNode);
 }
 
 // ---------- 响应 ----------
