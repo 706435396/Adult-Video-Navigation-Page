@@ -8,6 +8,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="我的导航页">
 <title>我的导航页</title>
+<meta name="description" content="常用网址一屏直达，支持分类、搜索与收藏的导航页。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="我的导航页">
+<meta property="og:description" content="常用网址一屏直达，支持分类、搜索与收藏的导航页。">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f6ef7'/%3E%3Ctext x='32' y='45' font-size='40' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+<link rel="canonical" id="canonicalLink" href="">
 <style>
   :root {
     --bg: #f5f7fb;
@@ -171,6 +178,14 @@
   .group-body .section { margin-bottom: 20px; }
   .group-body .section-head h2 { font-size: 14px; }
   .group-empty { font-size: 12px; color: #a5aec0; padding: 6px 0; }
+  details.i18n-fields { border:1px solid var(--border); border-radius:10px; padding:8px 12px; margin:4px 0 10px; }
+  details.i18n-fields summary { cursor:pointer; font-size:12px; color:var(--accent); font-weight:600; padding:4px 0; }
+  details.i18n-fields .field { margin-top:8px; }
+  /* 语言切换器 */
+  .lang-switch { position: relative; display: inline-flex; align-items: center; }
+  .lang-switch select { padding:8px 30px 8px 12px; border:1px solid var(--border); border-radius:10px;
+    background:var(--surface); color:var(--text); font-size:13px; cursor:pointer; appearance:none; }
+  .lang-switch::after { content:'▾'; position:absolute; right:11px; pointer-events:none; color:var(--muted); font-size:11px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 14px; }
   .card {
     position: relative; display: flex; align-items: center; gap: 13px;
@@ -346,6 +361,10 @@
         </div>
       </div>
       <div class="hero-actions">
+        <span class="lang-switch"><select id="langSelect" aria-label="Language">
+          <option value="zh">简体中文</option><option value="en">English</option>
+          <option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option>
+        </select></span>
         <button class="btn btn-ext ext-only" id="extFavBtn" title="需安装「导航页一键书签」扩展">⚡ 一键加书签</button>
         <button class="btn btn-ext ext-only" id="extBatchBtn" title="需安装「导航页一键书签」扩展">⚡ 批量加书签</button>
         <button class="btn" id="favBtn" title="收藏本页">☆ 收藏本页</button>
@@ -377,6 +396,12 @@
       <div class="field"><label for="fName">名称 *</label><input id="fName" maxlength="40" placeholder="例如：GitHub" required></div>
       <div class="field"><label for="fUrl">网址 *</label><input id="fUrl" type="text" placeholder="https://github.com" required></div>
       <div class="field"><label for="fDesc">描述</label><input id="fDesc" maxlength="60" placeholder="一句话说明这个网站"></div>
+      <details class="i18n-fields"><summary>多语言名称（可选）</summary>
+        <div class="field"><label>English</label><input id="iName_en" maxlength="40" placeholder="Name"></div>
+        <div class="field"><label>Español</label><input id="iName_es" maxlength="40" placeholder="Nombre"></div>
+        <div class="field"><label>Français</label><input id="iName_fr" maxlength="40" placeholder="Nom"></div>
+        <div class="field"><label>Deutsch</label><input id="iName_de" maxlength="40" placeholder="Name"></div>
+      </details>
       <div class="field">
         <label for="fCat">分类 *</label>
         <select id="fCat"></select>
@@ -428,6 +453,313 @@
 <script>
 (function () {
   'use strict';
+
+  // ============ i18n 引擎（中/英/西/法/德）============
+  // 以中文原文为 key，逐短语替换，兼容动态拼接的文案；原文存入 WeakMap 以便切换语言时还原
+  var LANGS = [
+    { code: 'zh', label: '中文', name: '简体中文' },
+    { code: 'en', label: 'EN', name: 'English' },
+    { code: 'es', label: 'ES', name: 'Español' },
+    { code: 'fr', label: 'FR', name: 'Français' },
+    { code: 'de', label: 'DE', name: 'Deutsch' }
+  ];
+  var PHRASES = [
+    '我的导航页', '常用网址，一屏直达 · 点击卡片右上角可编辑', '按', '快速聚焦搜索框 ·',
+    '数据保存在本机浏览器', '网址由后台统一管理 · 如需修改请进入管理页', '共', '个网址 ·',
+    '恢复默认', '⚡ 一键加书签', '⚡ 批量加书签', '☆ 收藏本页', '☆ 导出书签',
+    '＋ 新建分类', '＋ 添加网址', '搜索名称、描述或网址…', '清空搜索',
+    '需安装「导航页一键书签」扩展', '收藏本页', '导出书签文件，可导入浏览器收藏夹',
+    '添加网址', '编辑网址', '填写信息后会自动保存到本机浏览器', '名称 *', '网址 *',
+    '描述', '一句话说明这个网站', '分类 *', '新分类名称 *', '例如：我的收藏',
+    '例如：GitHub', '取消', '保存', '确认删除', '此操作不可撤销', '提示', '知道了',
+    '成年内容访问确认', '本站内容仅面向', '18 周岁及以上', '成年读者。',
+    '继续访问即表示你已达到法定成年年龄，', '并同意遵守本站内容规范。',
+    '我已满 18 岁，继续访问', '未满 18 岁，离开', '全部', '个', '个网址', '个子分类',
+    '独立分类页，可分享收藏', '🔗 复制本页链接', '＋ 添加', '点击进入该子分类详情页',
+    '在此子分类添加网址', '进入详情页', '编辑', '删除', '没有找到匹配的网址',
+    '换个关键词，或者添加一个新网址吧', '保存失败：浏览器存储不可用',
+    '分类链接已复制，可分享给他人', '分类详情链接', '复制下方链接分享：', '确定删除',
+    '已删除「', '请填写名称', '网址格式不正确', '请填写新分类名称', '分类无效',
+    '数据已变化，请重试', '已保存修改', '已添加「', '将清除你添加或修改的全部网址，恢复为初始示例数据。',
+    '已恢复默认数据', '已添加到收藏夹', '出于浏览器安全限制，网页无法自动加入收藏夹。',
+    '已调起系统分享', '书签文件已下载', '已生成', '我的导航页-书签.html', '包含全部',
+    '个网址（按分类整理）。', '手机浏览器大多不支持导入书签文件。建议直接在浏览器里打开该文件，逐个点开网址后手动收藏；或用「收藏本页」把导航页本身加到主屏幕。',
+    '导入方法：打开浏览器书签管理器 → 右上角菜单 → 「导入书签」→ 选择该文件即可。',
+    '安装「一键书签」扩展', '要实现', '点一下直接写入书签、不弹任何确认框',
+    '，需要安装一个浏览器扩展（Chrome / Edge）。', '安装步骤：', '地址栏输入',
+    '（Edge 用', '）回车', '打开右上角「开发者模式」',
+    '点「加载已解压的扩展程序」，选择导航页文件夹下的',
+    '若你是直接双击打开本页（file://），还需在扩展详情页开启「允许访问文件网址」',
+    '装好后刷新本页，两个 ⚡ 按钮即可使用。扩展不上传任何数据，书签只写入你自己的浏览器。',
+    '已加入书签', '书签操作未完成', '未知错误', '验证通过，欢迎访问',
+    '点屏幕底部的', '分享按钮', '（方框带向上箭头），选择', '「添加到主屏幕」',
+    '即可像 App 一样放在桌面；也可选「添加书签」。', '点浏览器右上角的', '⋮ 菜单',
+    '或「书签 → 添加书签」即可收藏本页。', '请按', '，再点弹出框里的「完成」即可收藏本页。',
+    '⚡ 一键加书签（需扩展）', '⚡ 批量加书签（需扩展）', '⚡ 批量加书签（', '语言', '个网址',
+    '网址由后台统一管理 · 如需修改请进入管理页'
+  ];
+  var TRANSLATIONS = {
+    en: [
+      'My Navigation Page','Popular sites, one screen away · Edit via the corner button','Press','to focus search ·',
+      'Data saved in this browser','Links managed by admin · Edit in the admin panel','Total',' links ·',
+      'Reset default','⚡ Add to bookmarks','⚡ Add all bookmarks','☆ Bookmark this page','☆ Export bookmarks',
+      '＋ New category','＋ Add link','Search name, description or URL…','Clear search',
+      'Requires the "NavPage Bookmark" extension','Bookmark this page','Export bookmark file, importable to your browser',
+      'Add link','Edit link','Changes are saved to this browser automatically','Name *','URL *',
+      'Description','A short note about this site','Category *','New category name *','e.g. My favorites',
+      'e.g. GitHub','Cancel','Save','Confirm delete','This cannot be undone','Info','Got it',
+      'Age verification','This site is for readers aged','18 and over','only.',
+      'By continuing you confirm you are of legal age,','and agree to follow this site\'s content policy.',
+      'I am 18 or older, continue','Under 18, leave','All','items','links','subcategories',
+      'Shareable standalone category page','🔗 Copy page link','＋ Add','Click to open this subcategory page',
+      'Add a link here','Open page','Edit','Delete','No matching links found',
+      'Try another keyword, or add a new link','Save failed: browser storage unavailable',
+      'Link copied, ready to share','Category link','Copy the link below to share:','Delete link',
+      'Deleted "','Please enter a name','Invalid URL format','Please enter a category name','Invalid category',
+      'Data changed, please retry','Changes saved','Added "','This clears all your links and restores the sample data.',
+      'Restored default data','Added to bookmarks','Due to browser security, a web page cannot add bookmarks automatically.',
+      'System share opened','Bookmark file downloaded','Generated','My Navigation Page-bookmarks.html','with all ',
+      ' links (grouped by category).','Most mobile browsers cannot import bookmark files. Open the file directly and bookmark links one by one, or use "Bookmark this page" to add this page to your home screen.',
+      'To import: open your browser\'s bookmark manager → menu → "Import bookmarks" → select the file.',
+      'Install the "One-click Bookmark" extension','To add bookmarks with','one click and no confirmation',
+      ', install a browser extension (Chrome / Edge).','Install steps:','Type',' (Edge:',' ) in the address bar',
+      'Turn on "Developer mode" in the top right',
+      'Click "Load unpacked" and select the bookmark-extension folder',
+      'If opened via file://, also enable "Allow access to file URLs" in the extension details',
+      'Refresh this page; the two ⚡ buttons will work. Nothing is uploaded — bookmarks stay in your browser.',
+      'Added to bookmarks','Bookmark operation incomplete','Unknown error','Verified, welcome',
+      'Tap the','Share button','at the bottom (box with up arrow), choose','"Add to Home Screen"',
+      'to place it like an app; or pick "Add Bookmark".','Tap the','⋮ menu in the top right',
+      'or "Bookmarks → Add bookmark" to save this page.','Press','then click "Done" in the popup to bookmark.',
+      '⚡ Add to bookmarks (extension needed)','⚡ Add all (extension needed)','⚡ Add all (','Language',' links',
+      'Links managed by admin · Edit in the admin panel'
+    ],
+    es: [
+      'Mi página de navegación','Sitios populares, en una pantalla · Edita con el botón de la esquina','Pulsa','para enfocar la búsqueda ·',
+      'Datos guardados en este navegador','Enlaces gestionados por el administrador · Edita en el panel','Total',' enlaces ·',
+      'Restablecer','⚡ Añadir a marcadores','⚡ Añadir todos los marcadores','☆ Marcar esta página','☆ Exportar marcadores',
+      '＋ Nueva categoría','＋ Añadir enlace','Buscar nombre, descripción o URL…','Borrar búsqueda',
+      'Requiere la extensión "NavPage Bookmark"','Marcar esta página','Exportar archivo de marcadores, importable en tu navegador',
+      'Añadir enlace','Editar enlace','Los cambios se guardan automáticamente en este navegador','Nombre *','URL *',
+      'Descripción','Una breve nota sobre este sitio','Categoría *','Nuevo nombre de categoría *','p. ej. Mis favoritos',
+      'p. ej. GitHub','Cancelar','Guardar','Confirmar eliminación','Esta acción no se puede deshacer','Información','Entendido',
+      'Verificación de edad','Este sitio es solo para lectores de','18 años o más','.',
+      'Al continuar confirmas que eres mayor de edad,','y aceptas cumplir las normas de este sitio.',
+      'Tengo 18 o más, continuar','Menor de 18, salir','Todo','elementos','enlaces','subcategorías',
+      'Página de categoría independiente y compartible','🔗 Copiar enlace','＋ Añadir','Clic para abrir esta subcategoría',
+      'Añadir enlace aquí','Abrir página','Editar','Eliminar','No se encontraron enlaces',
+      'Prueba otra palabra o añade un enlace nuevo','Error al guardar: almacenamiento no disponible',
+      'Enlace copiado, listo para compartir','Enlace de categoría','Copia el enlace de abajo para compartir:','Eliminar enlace',
+      'Eliminado "','Introduce un nombre','Formato de URL no válido','Introduce un nombre de categoría','Categoría no válida',
+      'Los datos cambiaron, inténtalo de nuevo','Cambios guardados','Añadido "','Esto borra todos tus enlaces y restaura los datos de ejemplo.',
+      'Datos restablecidos','Añadido a marcadores','Por seguridad del navegador, una página web no puede añadir marcadores automáticamente.',
+      'Diálogo de compartir abierto','Archivo de marcadores descargado','Generado','Mi página de navegación-marcadores.html','con todos los ',
+      ' enlaces (agrupados por categoría).','La mayoría de navegadores móviles no pueden importar archivos de marcadores. Abre el archivo y marca cada enlace, o usa "Marcar esta página" para añadirla a la pantalla de inicio.',
+      'Para importar: abre el gestor de marcadores → menú → "Importar marcadores" → selecciona el archivo.',
+      'Instalar la extensión "Marcador de un clic"','Para añadir marcadores con','un clic y sin confirmación',
+      ', instala una extensión (Chrome / Edge).','Pasos de instalación:','Escribe',' (Edge:',' ) en la barra de direcciones',
+      'Activa "Modo desarrollador" arriba a la derecha',
+      'Clic en "Cargar sin empaquetar" y elige la carpeta bookmark-extension',
+      'Si abres esta página con file://, activa también "Permitir acceso a URL de archivos"',
+      'Recarga la página; los dos botones ⚡ funcionarán. No se suben datos: los marcadores quedan en tu navegador.',
+      'Añadido a marcadores','Operación incompleta','Error desconocido','Verificado, bienvenido',
+      'Toca el','botón Compartir','abajo (cuadro con flecha arriba), elige','"Añadir a pantalla de inicio"',
+      'para tenerlo como app; o "Añadir marcador".','Toca el','menú ⋮ arriba a la derecha',
+      'o "Marcadores → Añadir marcador" para guardar esta página.','Pulsa','y clic en "Hecho" para marcar.',
+      '⚡ Añadir a marcadores (extensión)','⚡ Añadir todos (extensión)','⚡ Añadir todos (','Idioma',' enlaces',
+      'Enlaces gestionados por el administrador · Edita en el panel'
+    ],
+    fr: [
+      'Ma page de navigation','Sites populaires, en un écran · Modifiez via le bouton en coin','Appuyez sur','pour focus la recherche ·',
+      'Données enregistrées dans ce navigateur','Liens gérés par l\'administrateur · Modifiez dans le panneau','Total',' liens ·',
+      'Réinitialiser','⚡ Ajouter aux favoris','⚡ Ajouter tous les favoris','☆ Marquer cette page','☆ Exporter les favoris',
+      '＋ Nouvelle catégorie','＋ Ajouter un lien','Rechercher nom, description ou URL…','Effacer la recherche',
+      'Nécessite l\'extension "NavPage Bookmark"','Marquer cette page','Exporter un fichier de favoris, importable dans votre navigateur',
+      'Ajouter un lien','Modifier le lien','Les modifications sont enregistrées automatiquement dans ce navigateur','Nom *','URL *',
+      'Description','Une courte note sur ce site','Catégorie *','Nouveau nom de catégorie *','p. ex. Mes favoris',
+      'p. ex. GitHub','Annuler','Enregistrer','Confirmer la suppression','Cette action est irréversible','Info','Compris',
+      'Vérification de l\'âge','Ce site est réservé aux lecteurs de','18 ans et plus','.',
+      'En continuant, vous confirmez être majeur,','et acceptez les règles de ce site.',
+      'J\'ai 18 ans ou plus, continuer','Moins de 18 ans, quitter','Tout','éléments','liens','sous-catégories',
+      'Page de catégorie autonome et partageable','🔗 Copier le lien','＋ Ajouter','Clic pour ouvrir cette sous-catégorie',
+      'Ajouter un lien ici','Ouvrir la page','Modifier','Supprimer','Aucun lien trouvé',
+      'Essayez un autre mot ou ajoutez un lien','Échec de l\'enregistrement : stockage indisponible',
+      'Lien copié, prêt à partager','Lien de catégorie','Copiez le lien ci-dessous pour partager :','Supprimer le lien',
+      'Supprimé "','Veuillez saisir un nom','Format d\'URL invalide','Veuillez saisir un nom de catégorie','Catégorie invalide',
+      'Données modifiées, réessayez','Modifications enregistrées','Ajouté "','Cela efface tous vos liens et restaure les données d\'exemple.',
+      'Données restaurées','Ajouté aux favoris','Pour des raisons de sécurité, une page web ne peut pas ajouter de favoris automatiquement.',
+      'Partage système ouvert','Fichier de favoris téléchargé','Généré','Ma page de navigation-favoris.html','avec tous les ',
+      ' liens (groupés par catégorie).','La plupart des navigateurs mobiles ne peuvent pas importer de favoris. Ouvrez le fichier et marquez chaque lien, ou utilisez "Marquer cette page" pour l\'ajouter à l\'écran d\'accueil.',
+      'Pour importer : gestionnaire de favoris → menu → "Importer les favoris" → sélectionnez le fichier.',
+      'Installer l\'extension "Favori en un clic"','Pour ajouter des favoris en','un clic sans confirmation',
+      ', installez une extension (Chrome / Edge).','Étapes d\'installation :','Tapez',' (Edge :',' ) dans la barre d\'adresse',
+      'Activez le "Mode développeur" en haut à droite',
+      'Cliquez sur "Charger l\'extension non empaquetée" et choisissez le dossier bookmark-extension',
+      'Si vous ouvrez cette page en file://, activez aussi "Autoriser l\'accès aux URL de fichiers"',
+      'Rechargez la page ; les deux boutons ⚡ fonctionneront. Aucune donnée n\'est envoyée : les favoris restent dans votre navigateur.',
+      'Ajouté aux favoris','Opération incomplète','Erreur inconnue','Vérifié, bienvenue',
+      'Touchez le','bouton Partager','en bas (carré avec flèche vers le haut), choisissez','"Ajouter à l\'écran d\'accueil"',
+      'pour l\'avoir comme une app ; ou "Ajouter un favori".','Touchez le','menu ⋮ en haut à droite',
+      'ou "Favoris → Ajouter un favori" pour enregistrer cette page.','Appuyez sur','et cliquez sur "Terminé" pour marquer.',
+      '⚡ Ajouter aux favoris (extension)','⚡ Ajouter tous (extension)','⚡ Ajouter tous (','Langue',' liens',
+      'Liens gérés par l\'administrateur · Modifiez dans le panneau'
+    ],
+    de: [
+      'Meine Navigationsseite','Beliebte Seiten, ein Bildschirm · Bearbeiten über die Schaltfläche oben','Drücken','um die Suche zu fokussieren ·',
+      'Daten in diesem Browser gespeichert','Links vom Administrator verwaltet · Im Panel bearbeiten','Gesamt',' Links ·',
+      'Zurücksetzen','⚡ Zu Lesezeichen hinzufügen','⚡ Alle Lesezeichen hinzufügen','☆ Diese Seite merken','☆ Lesezeichen exportieren',
+      '＋ Neue Kategorie','＋ Link hinzufügen','Name, Beschreibung oder URL suchen…','Suche löschen',
+      'Erfordert die Erweiterung "NavPage Bookmark"','Diese Seite merken','Lesezeichendatei exportieren, importierbar in Ihren Browser',
+      'Link hinzufügen','Link bearbeiten','Änderungen werden automatisch in diesem Browser gespeichert','Name *','URL *',
+      'Beschreibung','Eine kurze Notiz zu dieser Website','Kategorie *','Neuer Kategoriename *','z. B. Meine Favoriten',
+      'z. B. GitHub','Abbrechen','Speichern','Löschen bestätigen','Dies kann nicht rückgängig gemacht werden','Info','Verstanden',
+      'Altersprüfung','Diese Website ist nur für Leser ab','18 Jahren','.',
+      'Durch Fortfahren bestätigen Sie, dass Sie volljährig sind,','und stimmen den Regeln dieser Website zu.',
+      'Ich bin 18 oder älter, fortfahren','Unter 18, verlassen','Alle','Einträge','Links','Unterkategorien',
+      'Eigenständige, teilbare Kategorieseite','🔗 Seitenlink kopieren','＋ Hinzufügen','Klicken, um diese Unterkategorie zu öffnen',
+      'Link hier hinzufügen','Seite öffnen','Bearbeiten','Löschen','Keine passenden Links gefunden',
+      'Anderen Begriff versuchen oder neuen Link hinzufügen','Speichern fehlgeschlagen: Speicher nicht verfügbar',
+      'Link kopiert, bereit zum Teilen','Kategorielink','Kopieren Sie den Link unten zum Teilen:','Link löschen',
+      'Gelöscht "','Bitte einen Namen eingeben','Ungültiges URL-Format','Bitte einen Kategorienamen eingeben','Ungültige Kategorie',
+      'Daten geändert, bitte erneut versuchen','Änderungen gespeichert','Hinzugefügt "','Dies löscht alle Ihre Links und stellt die Beispieldaten wieder her.',
+      'Standarddaten wiederhergestellt','Zu Lesezeichen hinzugefügt','Aus Sicherheitsgründen kann eine Webseite Lesezeichen nicht automatisch hinzufügen.',
+      'Systemfreigabe geöffnet','Lesezeichendatei heruntergeladen','Erstellt','Meine Navigationsseite-Lesezeichen.html','mit allen ',
+      ' Links (nach Kategorien gruppiert).','Die meisten mobilen Browser können keine Lesezeichendateien importieren. Öffnen Sie die Datei und merken Sie sich Links einzeln, oder nutzen Sie "Diese Seite merken".',
+      'Zum Importieren: Lesezeichenverwaltung → Menü → "Lesezeichen importieren" → Datei auswählen.',
+      'Erweiterung "Ein-Klick-Lesezeichen" installieren','Um Lesezeichen mit','einem Klick ohne Bestätigung',
+      ' hinzuzufügen, installieren Sie eine Erweiterung (Chrome / Edge).','Installationsschritte:','Geben Sie',' (Edge:',' ) in die Adresszeile ein',
+      'Aktivieren Sie oben rechts den "Entwicklermodus"',
+      'Klicken Sie auf "Entpackte Erweiterung laden" und wählen Sie den Ordner bookmark-extension',
+      'Bei file:// aktivieren Sie zusätzlich "Zugriff auf Datei-URLs erlauben"',
+      'Aktualisieren Sie die Seite; die beiden ⚡-Schaltflächen funktionieren. Es werden keine Daten hochgeladen.',
+      'Zu Lesezeichen hinzugefügt','Vorgang unvollständig','Unbekannter Fehler','Verifiziert, willkommen',
+      'Tippen Sie auf die','Freigabetaste','unten (Kasten mit Pfeil nach oben), wählen Sie','"Zum Startbildschirm hinzufügen"',
+      'wie eine App; oder "Lesezeichen hinzufügen".','Tippen Sie auf das','⋮-Menü oben rechts',
+      'oder "Lesezeichen → Hinzufügen", um diese Seite zu merken.','Drücken','und klicken Sie im Dialog auf "Fertig".',
+      '⚡ Zu Lesezeichen (Erweiterung)','⚡ Alle hinzufügen (Erweiterung)','⚡ Alle hinzufügen (','Sprache',' Links',
+      'Links vom Administrator verwaltet · Im Panel bearbeiten'
+    ]
+  };
+
+  var LANG_KEY = 'my-navpage-lang-v1';
+  var lang = 'zh', dict = {}, origText = new WeakMap(), origAttr = new WeakMap();
+  var sortedPhrases = [];
+  function buildDict() {
+    dict = { zh: {} };
+    PHRASES.forEach(function (p, i) { dict.zh[p] = p; });
+    ['en', 'es', 'fr', 'de'].forEach(function (code) {
+      dict[code] = {};
+      PHRASES.forEach(function (p, i) { dict[code][p] = (TRANSLATIONS[code][i] || p); });
+    });
+    // 长短语优先，避免短 key（如「个」「编辑」）误伤长句
+    sortedPhrases = PHRASES.slice().sort(function (a, b) { return b.length - a.length; });
+  }
+  buildDict();
+  function detectLang() {
+    // 优先级：URL 参数（分享链接可强制指定语言）> 用户保存偏好 > 浏览器语言
+    try {
+      var m = location.search.match(/[?&]lang=([a-z]{2})/i);
+      if (m && dict[m[1].toLowerCase()]) return m[1].toLowerCase();
+    } catch (e) {}
+    try {
+      var saved = localStorage.getItem(LANG_KEY);
+      if (saved && dict[saved]) return saved;
+    } catch (e) {}
+    var nav = (navigator.language || 'zh').toLowerCase().slice(0, 2);
+    return dict[nav] ? nav : 'en';
+  }
+  function tr(text) {
+    if (lang === 'zh' || text == null) return text;
+    var s = String(text), d = dict[lang] || {};
+    sortedPhrases.forEach(function (p) {
+      if (p.length > 1 && s.indexOf(p) !== -1 && d[p] && d[p] !== p) {
+        s = s.split(p).join(d[p]);
+      }
+    });
+    return s;
+  }
+  function i18nApply(root) {
+    root = root || document.body;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      var raw = origText.get(node);
+      if (raw === undefined) { raw = node.nodeValue; origText.set(node, raw); }
+      var next = tr(raw);
+      if (next !== node.nodeValue) node.nodeValue = next;
+    });
+    Array.prototype.forEach.call(root.querySelectorAll ? root.querySelectorAll('[title],[placeholder],[aria-label]') : [], function (el) {
+      ['title', 'placeholder', 'aria-label'].forEach(function (attr) {
+        if (!el.hasAttribute(attr)) return;
+        var key = attr === 'aria-label' ? 'ariaLabel' : attr;
+        var store = origAttr.get(el) || {};
+        if (store[key] === undefined) store[key] = el.getAttribute(attr);
+        var next = tr(store[key]);
+        if (next !== el.getAttribute(attr)) el.setAttribute(attr, next);
+        origAttr.set(el, store);
+      });
+    });
+  }
+  function setLang(code, persist) {
+    if (!dict[code]) return;
+    lang = code;
+    document.documentElement.lang = code === 'zh' ? 'zh-CN' : code;
+    if (persist !== false) { try { localStorage.setItem(LANG_KEY, code); } catch (e) {} }
+    i18nApply(document.body);
+    buildMetaI18n();
+    updateDetailTitle();
+    renderLangSwitcher();
+    if (typeof updateExtButtons === 'function') updateExtButtons();
+    try {
+      var m = location.search.match(/[?&]lang=[a-z]{2}/i);
+      if (m) {
+        var params = new URLSearchParams(location.search);
+        params.set('lang', code);
+        history.replaceState(null, '', location.pathname + '?' + params.toString() + location.hash);
+      }
+    } catch (e) {}
+  }
+  function renderLangSwitcher() {
+    var sel = $('langSelect');
+    if (!sel) return;
+    sel.value = lang;
+    var opt = sel.querySelector('option[value="' + lang + '"]');
+    if (opt) opt.textContent = tr(LANGS.filter(function (l) { return l.code === lang; })[0].name);
+  }
+  function buildMetaI18n() {
+    var titles = { en: 'My Navigation Page', es: 'Mi página de navegación', fr: 'Ma page de navigation', de: 'Meine Navigationsseite' };
+    var descs = {
+      zh: '常用网址一屏直达，支持分类、搜索与收藏的导航页。',
+      en: 'A curated navigation page with categories, search and bookmarks.',
+      es: 'Una página de navegación con categorías, búsqueda y marcadores.',
+      fr: 'Une page de navigation avec catégories, recherche et favoris.',
+      de: 'Eine Navigationsseite mit Kategorien, Suche und Lesezeichen.'
+    };
+    var desc = descs[lang] || descs.en;
+    function upsert(sel, attr, val, name) {
+      var el = document.head.querySelector(sel);
+      if (!el) { el = document.createElement('meta'); if (name) el.setAttribute('name', name); else el.setAttribute('property', attr); document.head.appendChild(el); }
+      el.setAttribute('content', val);
+    }
+    upsert('meta[name="description"]', 'content', desc, 'description');
+    upsert('meta[property="og:title"]', 'property', titles[lang] || titles.en, null);
+    upsert('meta[property="og:description"]', 'property', desc, null);
+    upsert('meta[name="twitter:card"]', 'content', 'summary', 'twitter:card');
+    var baseHref = (location.protocol !== 'file:' ? location.origin : '') + location.pathname;
+    LANGS.forEach(function (l) {
+      var href = baseHref + '?lang=' + l.code;
+      var sel = 'link[rel="alternate"][hreflang="' + (l.code === 'zh' ? 'zh-CN' : l.code) + '"]';
+      var el = document.head.querySelector(sel);
+      if (!el) { el = document.createElement('link'); el.rel = 'alternate'; el.setAttribute('hreflang', l.code === 'zh' ? 'zh-CN' : l.code); document.head.appendChild(el); }
+      el.href = href;
+    });
+    var xdef = document.head.querySelector('link[rel="alternate"][hreflang="x-default"]');
+    if (!xdef) { xdef = document.createElement('link'); xdef.rel = 'alternate'; xdef.setAttribute('hreflang', 'x-default'); document.head.appendChild(xdef); }
+    xdef.href = baseHref;
+    var canon = document.getElementById('canonicalLink');
+    if (canon) canon.href = baseHref;
+  }
 
   var STORAGE_KEY = 'my-navpage-data-v1';
   var PALETTE = [
@@ -596,6 +928,16 @@
     });
   }
 
+  // 取节点/网址的本地化文本：优先 i18n[lang].field，回退主字段（中文）
+  function loc(item, field) {
+    var i = item && item.i18n;
+    if (i && i[lang] && typeof i[lang][field] === 'string' && i[lang][field].trim()) return i[lang][field];
+    return (item && item[field]) || '';
+  }
+  function nodeName(node) { return loc(node, 'name'); }
+  function linkName(link) { return loc(link, 'name'); }
+  function linkDesc(link) { return loc(link, 'desc') || '—'; }
+
   function uid() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   function normalizeUrl(raw) {
@@ -627,7 +969,7 @@
 
   function toast(message) {
     var el = $('toast');
-    el.textContent = message;
+    el.textContent = tr(message);
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
@@ -661,8 +1003,8 @@
   }
   function updateDetailTitle() {
     var nodes = resolvePath(currentPath);
-    if (!nodes.length) { document.title = '我的导航页'; return; }
-    document.title = nodes[nodes.length - 1].name + ' - 我的导航页';
+    if (!nodes.length) { document.title = tr('我的导航页'); return; }
+    document.title = nodeName(nodes[nodes.length - 1]) + ' - ' + tr('我的导航页');
   }
 
   function renderTabs() {
@@ -670,17 +1012,17 @@
     state.forEach(function (cat) {
       var active = currentPath.length && currentPath[0] === cat.id;
       html += '<button class="tab' + (active ? ' active' : '') + '" data-cat="' + esc(cat.id) + '">' +
-        esc(cat.name) + '<span class="count">' + countLinks(cat) + '</span></button>';
+        esc(nodeName(cat)) + '<span class="count">' + countLinks(cat) + '</span></button>';
     });
     $('tabs').innerHTML = html;
   }
 
   function cardHtml(link, catId) {
     return '<a class="card" href="' + esc(link.url) + '" target="_blank" rel="noopener noreferrer">' +
-      '<span class="icon" style="background:' + colorOf(link.name) + '">' + esc(initialOf(link.name)) + '</span>' +
+      '<span class="icon" style="background:' + colorOf(link.name) + '">' + esc(initialOf(linkName(link))) + '</span>' +
       '<span class="card-body">' +
-        '<span class="card-name">' + esc(link.name) + '</span>' +
-        '<span class="card-desc">' + esc(link.desc || '—') + '</span>' +
+        '<span class="card-name">' + esc(linkName(link)) + '</span>' +
+        '<span class="card-desc">' + esc(linkDesc(link)) + '</span>' +
         '<span class="card-host">' + esc(hostOf(link.url)) + '</span>' +
       '</span>' +
       '<span class="card-actions">' +
@@ -691,7 +1033,7 @@
   }
 
   function linkMatches(link, q) {
-    return !q || (link.name + ' ' + (link.desc || '') + ' ' + link.url).toLowerCase().indexOf(q) !== -1;
+    return !q || (linkName(link) + ' ' + linkDesc(link) + ' ' + link.url).toLowerCase().indexOf(q) !== -1;
   }
 
   // 递归渲染一个节点的「本级网址区 + 子分类分组」；showTitle=false 时省略本级标题（分组 summary 已显示）
@@ -703,7 +1045,7 @@
       if (showTitle !== false) {
         html += '<section class="section"><div class="section-head">' +
           '<span class="section-dot" style="background:' + colorOf(node.name) + '"></span>' +
-          '<h2>' + esc(node.name) + '</h2><span class="num">' + links.length + ' 个</span>' +
+          '<h2>' + esc(nodeName(node)) + '</h2><span class="num">' + links.length + ' 个</span>' +
           '<button class="add-mini" data-add-cat="' + esc(node.id) + '">＋ 添加</button>' +
         '</div><div class="grid">' + links.map(function (link) { return cardHtml(link, node.id); }).join('') + '</div></section>';
       } else {
@@ -720,7 +1062,7 @@
         '<summary>' +
           '<span class="group-arrow">▶</span>' +
           '<span class="section-dot" style="background:' + colorOf(child.name) + '"></span>' +
-          '<span class="group-name" data-open-cat="' + esc(myPath) + '" title="点击进入该子分类详情页">' + esc(child.name) + '</span>' +
+          '<span class="group-name" data-open-cat="' + esc(myPath) + '" title="点击进入该子分类详情页">' + esc(nodeName(child)) + '</span>' +
           '<span class="num">' + countLinks(child) + ' 个</span>' +
           '<span class="group-tools">' +
             '<button class="icon-btn" data-add-cat="' + esc(child.id) + '" title="在此子分类添加网址">＋</button>' +
@@ -745,14 +1087,14 @@
       var crumb = '<button type="button" data-open-cat="">全部</button>';
       nodes.forEach(function (n, i) {
         crumb += '<span>/</span>';
-        if (i === nodes.length - 1) crumb += '<span>' + esc(n.name) + '</span>';
-        else crumb += '<button type="button" data-open-cat="' + esc(nodes.slice(0, i + 1).map(function (x) { return x.id; }).join('/')) + '">' + esc(n.name) + '</button>';
+        if (i === nodes.length - 1) crumb += '<span>' + esc(nodeName(n)) + '</span>';
+        else crumb += '<button type="button" data-open-cat="' + esc(nodes.slice(0, i + 1).map(function (x) { return x.id; }).join('/')) + '">' + esc(nodeName(n)) + '</button>';
       });
       html += '<div class="cat-hero">' +
-        '<span class="cat-hero-icon" style="background:' + colorOf(active.name) + '">' + esc(initialOf(active.name)) + '</span>' +
+        '<span class="cat-hero-icon" style="background:' + colorOf(active.name) + '">' + esc(initialOf(nodeName(active))) + '</span>' +
         '<div class="cat-hero-main">' +
           '<div class="cat-hero-crumb">' + crumb + '</div>' +
-          '<h2>' + esc(active.name) + '</h2>' +
+          '<h2>' + esc(nodeName(active)) + '</h2>' +
           '<p>共 ' + countLinks(active) + ' 个网址' +
           ((active.children || []).length ? ' · ' + active.children.length + ' 个子分类' : '') +
           ' · 独立分类页，可分享收藏</p>' +
@@ -775,7 +1117,10 @@
     $('totalCount').textContent = totalCount();
   }
 
-  function render() { renderTabs(); renderContent(); }
+  function render() {
+    renderTabs(); renderContent();
+    i18nApply($('tabs')); i18nApply($('content'));
+  }
 
   // 平铺整棵分类树到下拉框，用层级缩进显示
   function fillCategorySelect(selectedId) {
@@ -807,6 +1152,9 @@
     $('fName').value = link ? link.name : '';
     $('fUrl').value = link ? link.url : '';
     $('fDesc').value = link ? (link.desc || '') : '';
+    ['en', 'es', 'fr', 'de'].forEach(function (code) {
+      $('iName_' + code).value = (link && link.i18n && link.i18n[code] && link.i18n[code].name) || '';
+    });
     $('fNewCat').value = '';
     // 当前详情页节点优先作为默认分类
     var nodes = resolvePath(currentPath);
@@ -826,15 +1174,15 @@
   }
 
   function openInfo(title, htmlText) {
-    $('infoTitle').textContent = title;
-    $('infoBody').innerHTML = htmlText;
+    $('infoTitle').textContent = tr(title);
+    $('infoBody').innerHTML = tr(htmlText);
     $('infoOverlay').hidden = false;
     setTimeout(function () { $('infoOverlay').querySelector('[data-close]').focus(); }, 30);
   }
 
   function openConfirm(title, htmlText, onOk) {
-    $('confirmTitle').textContent = title;
-    $('confirmText').innerHTML = htmlText;
+    $('confirmTitle').textContent = tr(title);
+    $('confirmText').innerHTML = tr(htmlText);
     pendingConfirm = onOk;
     $('confirmOverlay').hidden = false;
     setTimeout(function () { $('confirmOk').focus(); }, 30);
@@ -842,8 +1190,15 @@
 
   state = load();
   currentPath = readCatFromUrl();
+  lang = detectLang();
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  buildMetaI18n();
+  i18nApply(document.body);   // 翻译静态 HTML 文案
+  renderLangSwitcher();
   updateDetailTitle();
   render();
+
+  $('langSelect').addEventListener('change', function () { setLang(this.value); });
 
   // 通过本地后台服务打开时，拉取服务端统一数据覆盖本地缓存（双击 file:// 打开则跳过）
   if (location.protocol !== 'file:') {
@@ -856,7 +1211,7 @@
           // 后台统一管理模式下，前台转为只读：隐藏增删按钮，避免改动被下次加载覆盖
           document.body.classList.add('server-mode');
           var hint = document.querySelector('.hero-hint');
-          if (hint) hint.textContent = '网址由后台统一管理 · 如需修改请进入管理页';
+          if (hint) { hint.textContent = '网址由后台统一管理 · 如需修改请进入管理页'; i18nApply(hint); }
           if (resolvePath(currentPath).length !== currentPath.length) currentPath = [];
           updateDetailTitle();
           render();
@@ -949,6 +1304,11 @@
     var name = $('fName').value.trim();
     var url = normalizeUrl($('fUrl').value);
     var desc = $('fDesc').value.trim();
+    var i18n = {};
+    ['en', 'es', 'fr', 'de'].forEach(function (code) {
+      var v = $('iName_' + code).value.trim();
+      if (v) { i18n[code] = { name: v }; }
+    });
     if (!name) { toast('请填写名称'); $('fName').focus(); return; }
     if (!url) { toast('网址格式不正确'); $('fUrl').focus(); return; }
 
@@ -976,9 +1336,9 @@
         link.id = uid();
         cat.links.push(link);
       }
-      link.name = name; link.url = url; link.desc = desc;
+      link.name = name; link.url = url; link.desc = desc; link.i18n = i18n;
     } else {
-      cat.links.push({ id: uid(), name: name, url: url, desc: desc });
+      cat.links.push({ id: uid(), name: name, url: url, desc: desc, i18n: i18n });
     }
     var wasEditing = !!editing;
     currentPath = catPath;
@@ -1151,8 +1511,10 @@
     if (!fav || !batch) return;
     fav.classList.toggle('ext-off', !extReady);
     batch.classList.toggle('ext-off', !extReady);
-    fav.textContent = extReady ? '⚡ 一键加书签' : '⚡ 一键加书签（需扩展）';
-    batch.textContent = extReady ? '⚡ 批量加书签（' + totalCount() + '）' : '⚡ 批量加书签（需扩展）';
+    fav.textContent = tr(extReady ? '⚡ 一键加书签' : '⚡ 一键加书签（需扩展）');
+    batch.textContent = extReady
+      ? tr('⚡ 批量加书签（').replace('⚡', '⚡') + totalCount() + (lang === 'zh' ? '）' : ')')
+      : tr('⚡ 批量加书签（需扩展）');
   }
 
   function openExtInstallGuide() {

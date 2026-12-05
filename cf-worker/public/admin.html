@@ -60,6 +60,11 @@
               font-size:13px; padding:5px 9px; border-radius:7px; transition:.16s; white-space:nowrap; }
   .icon-btn:hover { background:#f0f4ff; border-color:var(--accent); color:var(--accent); }
   .icon-btn.del:hover { background:#fff1f1; border-color:#f0cdcd; color:var(--danger); }
+  .icon-btn.i18n { color:var(--accent2); border-color:#dcd3fb; }
+  .icon-btn.i18n:hover { background:#f3efff; border-color:var(--accent2); color:var(--accent2); }
+  .i18n-grid label { margin-top:8px; }
+  .i18n-grid input { width:100%; }
+  .i18n-grid .hint { font-size:12px; color:var(--muted); margin:0 0 6px; }
   .node-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
   .savebar { position:sticky; bottom:0; background:linear-gradient(180deg,transparent,#f5f7fb 20%);
@@ -153,6 +158,30 @@
     });
   }
   function uid(p) { return (p || 'x') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
+  var I18N_LANGS = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']];
+  // 打开多语言编辑弹窗；item 是节点或网址对象，withDesc 表示同时编辑描述
+  function openI18nEditor(item, withDesc) {
+    if (!item.i18n) item.i18n = {};
+    var body = '<p class="hint">中文名填在主输入框；下面填其他语言的名称' + (withDesc ? '与描述' : '') + '，留空则前台回退显示中文。</p>';
+    I18N_LANGS.forEach(function (pair) {
+      var code = pair[0], label = pair[1], cur = item.i18n[code] || {};
+      body += '<label for="i18n_' + code + '_name">' + label + ' 名称</label>' +
+        '<input id="i18n_' + code + '_name" value="' + esc(cur.name || '') + '" placeholder="' + label + ' name">';
+      if (withDesc) {
+        body += '<label for="i18n_' + code + '_desc">' + label + ' 描述</label>' +
+          '<input id="i18n_' + code + '_desc" value="' + esc(cur.desc || '') + '" placeholder="' + label + ' description">';
+      }
+    });
+    openModal('多语言内容', '<div class="i18n-grid">' + body + '</div>', '保存', function (vals) {
+      var next = {};
+      I18N_LANGS.forEach(function (pair) {
+        var code = pair[0], n = (vals['i18n_' + code + '_name'] || '').trim();
+        var d = withDesc ? (vals['i18n_' + code + '_desc'] || '').trim() : '';
+        if (n || d) next[code] = withDesc ? { name: n, desc: d } : { name: n };
+      });
+      item.i18n = next; markDirty(); render(); toast('多语言内容已更新，记得保存');
+    });
+  }
   function api(path, data) {
     return fetch(path, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -295,9 +324,11 @@
       '<span class="badge">' + countLinks(node) + ' 条' + (node.children.length ? ' · ' + node.children.length + ' 子分类' : '') + '</span>' +
       '<button class="btn btn-sm" data-act="up"' + (index === 0 ? ' disabled' : '') + '>↑</button>' +
       '<button class="btn btn-sm" data-act="down"' + (index === siblings.length - 1 ? ' disabled' : '') + '>↓</button>' +
+      '<button class="icon-btn i18n" data-act="i18n" title="多语言名称">🌐</button>' +
       '<button class="icon-btn" data-act="addchild" title="添加子分类">＋ 子分类</button>' +
       '<button class="icon-btn del" data-act="delnode" title="删除该分类及其全部内容">🗑 删除</button>';
     head.querySelector('.nodename').addEventListener('input', function () { node.name = this.value; markDirty(); });
+    head.querySelector('[data-act="i18n"]').addEventListener('click', function () { openI18nEditor(node, false); });
     head.querySelector('[data-act="up"]').addEventListener('click', function () {
       if (moveInArray(siblings, index, -1)) { markDirty(); render(); }
     });
@@ -334,11 +365,13 @@
         '<input class="f-name" value="' + esc(link.name) + '" placeholder="名称">' +
         '<input class="f-url" value="' + esc(link.url) + '" placeholder="https://网址">' +
         '<input class="f-desc" value="' + esc(link.desc || '') + '" placeholder="描述">' +
+        '<button class="icon-btn i18n" title="多语言名称与描述">🌐</button>' +
         '<button class="icon-btn del" title="删除这条网址">✕</button>';
       row.querySelector('.f-name').addEventListener('input', function () { link.name = this.value; markDirty(); });
       row.querySelector('.f-url').addEventListener('input', function () { link.url = this.value; markDirty(); });
       row.querySelector('.f-desc').addEventListener('input', function () { link.desc = this.value; markDirty(); });
-      row.querySelector('.icon-btn').addEventListener('click', function () {
+      row.querySelector('.icon-btn.i18n').addEventListener('click', function () { openI18nEditor(link, true); });
+      row.querySelector('.icon-btn.del').addEventListener('click', function () {
         node.links.splice(li, 1); markDirty(); render(); toast('已删除网址，请点「保存全部更改」');
       });
       links.appendChild(row);

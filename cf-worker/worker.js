@@ -93,9 +93,14 @@ async function getData(env) {
   return initData;
 }
 function validData(data) {
+  function validI18n(i) {
+    return i === undefined || (i && typeof i === 'object' && !Array.isArray(i));
+  }
   function validNode(n) {
     return n && typeof n.id === 'string' && typeof n.name === 'string' &&
       Array.isArray(n.links) &&
+      validI18n(n.i18n) &&
+      n.links.every(function (l) { return l && validI18n(l.i18n); }) &&
       (n.children === undefined || (Array.isArray(n.children) && n.children.every(validNode)));
   }
   return Array.isArray(data) && data.every(validNode);
@@ -125,7 +130,28 @@ export default {
         return htmlPage(await r.text());
       }
       if (request.method === 'GET' && path === '/api/status') {
-        return json({ ok: true, service: 'nav-admin', version: '1.0', platform: 'cloudflare-worker' });
+        return json({ ok: true, service: 'nav-admin', version: '1.1', platform: 'cloudflare-worker', i18n: ['zh', 'en', 'es', 'fr', 'de'] });
+      }
+      if (request.method === 'GET' && path === '/sitemap.xml') {
+        const langs = ['zh', 'en', 'es', 'fr', 'de'];
+        const data = await getData(env);
+        const base = url.origin;
+        let urls = [];
+        langs.forEach(l => {
+          urls.push('  <url><loc>' + base + '/?lang=' + l + '</loc><changefreq>daily</changefreq><priority>1.0</priority></url>');
+        });
+        function walk(nodes, prefix) {
+          nodes.forEach(c => {
+            langs.forEach(l => {
+              const cat = prefix ? prefix + '/' + c.id : c.id;
+              urls.push('  <url><loc>' + base + '/?cat=' + encodeURIComponent(cat) + '&amp;lang=' + l + '</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>');
+            });
+            walk(c.children || [], prefix ? prefix + '/' + c.id : c.id);
+          });
+        }
+        walk(data, '');
+        const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>';
+        return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
       }
       if (request.method === 'GET' && path === '/api/state') {
         return json({ ok: true, data: await getData(env) });
