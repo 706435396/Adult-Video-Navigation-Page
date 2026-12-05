@@ -2,7 +2,8 @@ name = "nav-admin"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
-# 静态资源：前台 index.html / 后台 admin.html（/admin 路径由 worker.js 映射）
+# 静态资源：仅用于后台 admin.html 与发布时的 index.html 模板
+# 前台访问已改为 CF Pages 静态站（nav-static），不再经过本 Worker
 [assets]
 directory = "./public"
 binding = "ASSETS"
@@ -12,10 +13,11 @@ binding = "ASSETS"
 binding = "NAV_DATA"
 id = "7bdb9a80bd1b45cca370f1d7299d31a0"
 
-# 自定义域名（wrangler 自动创建 CF 证书 + DNS 记录）
-[[routes]]
-pattern = "cr.72tool.com"
-custom_domain = true
+# 非敏感变量（敏感项 CF_API_TOKEN 用 secret 设置，不落盘）
+[vars]
+CF_PAGES_PROJECT = "nav-static"
+SITE_BASE = "https://cr.72tool.com"
 
-# 注意：INIT_PASSWORD / TOKEN_SECRET 不写入配置文件。
-# 本账户已直接复制旧 KV 的 auth（含密码哈希），无需重新设置初始密码。
+# 后台通过 workers.dev 访问（如 https://nav-admin.1716749232.workers.dev/admin）
+# cr.72tool.com 自定义域已释放，改由 CF Pages 静态站绑定。
+# 注意：INIT_PASSWORD / TOKEN_SECRET / CF_API_TOKEN 不写入配置文件。

@@ -12,6 +12,7 @@
  *   POST /api/state    {token, data}         -> {ok, saved} | {error} (401/400)
  */
 import initData from './init-data.json';
+import { publishStatic } from './publish.js';
 
 const KV_AUTH = 'auth';       // {salt, hash, pv}
 const KV_DATA = 'navdata';    // 分类数组
@@ -120,38 +121,17 @@ function htmlPage(text) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     try {
-      // 静态页面：/admin 映射到 admin.html，其余交给 Assets 自动处理
+      // 纯后台模式：本 Worker 只服务后台管理，前台静态站由 CF Pages 承载（不计 Worker 请求配额）
       if (request.method === 'GET' && (path === '/admin')) {
         const r = await env.ASSETS.fetch(new URL('/admin.html', url).toString());
         return htmlPage(await r.text());
       }
       if (request.method === 'GET' && path === '/api/status') {
-        return json({ ok: true, service: 'nav-admin', version: '1.1', platform: 'cloudflare-worker', i18n: ['zh', 'en', 'es', 'fr', 'de'] });
-      }
-      if (request.method === 'GET' && path === '/sitemap.xml') {
-        const langs = ['zh', 'en', 'es', 'fr', 'de'];
-        const data = await getData(env);
-        const base = url.origin;
-        let urls = [];
-        langs.forEach(l => {
-          urls.push('  <url><loc>' + base + '/?lang=' + l + '</loc><changefreq>daily</changefreq><priority>1.0</priority></url>');
-        });
-        function walk(nodes, prefix) {
-          nodes.forEach(c => {
-            langs.forEach(l => {
-              const cat = prefix ? prefix + '/' + c.id : c.id;
-              urls.push('  <url><loc>' + base + '/?cat=' + encodeURIComponent(cat) + '&amp;lang=' + l + '</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>');
-            });
-            walk(c.children || [], prefix ? prefix + '/' + c.id : c.id);
-          });
-        }
-        walk(data, '');
-        const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>';
-        return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+        return json({ ok: true, service: 'nav-admin', version: '2.0', platform: 'cloudflare-worker', mode: 'admin-only', i18n: ['zh', 'en', 'es', 'fr', 'de'] });
       }
       if (request.method === 'GET' && path === '/api/state') {
         return json({ ok: true, data: await getData(env) });
@@ -195,6 +175,13 @@ export default {
           return json({ ok: false, error: '数据格式不正确' }, 400);
         }
         await env.NAV_DATA.put(KV_DATA, JSON.stringify(data.data));
+        // 保存成功后，后台异步重建静态站（CF Pages），前台实时生效且不占 Worker 请求配额
+        if (env.CF_API_TOKEN && env.CF_ACCOUNT_ID) {
+          const publishPromise = publishStatic(env, data.data, url.origin)
+            .then(result => console.log('静态发布成功:', JSON.stringify(result)))
+            .catch(err => console.error('静态发布失败:', err && err.message ? err.message : String(err)));
+          if (ctx && ctx.waitUntil) ctx.waitUntil(publishPromise);
+        }
         return json({ ok: true, saved: data.data.length });
       }
 
