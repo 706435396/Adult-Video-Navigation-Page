@@ -13,10 +13,15 @@ binding = "ASSETS"
 binding = "NAV_DATA"
 id = "7bdb9a80bd1b45cca370f1d7299d31a0"
 
+# Workers AI：后台新增分类/网址时自动翻译五语名称（无需额外 API key）
+[ai]
+binding = "AI"
+
 # 非敏感变量（敏感项 CF_API_TOKEN 用 secret 设置，不落盘）
 [vars]
 CF_PAGES_PROJECT = "nav-static"
 SITE_BASE = "https://cr.72tool.com"
+SUBMIT_API = "https://nav-admin.1716749232.workers.dev"
 
 # 后台通过 workers.dev 访问（如 https://nav-admin.1716749232.workers.dev/admin）
 # cr.72tool.com 自定义域已释放，改由 CF Pages 静态站绑定。

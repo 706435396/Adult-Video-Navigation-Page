@@ -1,7 +1,7 @@
 /**
  * 静态站自动发布模块
  * 后台保存数据后：读取 index.html 模板 -> 注入数据 -> 生成 sitemap/robots
- * -> 走 Cloudflare Pages Direct Upload 三步上传，触发新部署。
+ * -> 带上政策页与站点图标 -> 走 Cloudflare Pages Direct Upload 三步上传，触发新部署。
  *
  * Pages 文件 hash 算法（与 wrangler 一致）：BLAKE3(base64(文件内容) + 扩展名) 前 32 位 hex。
  * 使用纯 JS BLAKE3（@noble/hashes），因 Workers 禁止 WASM 代码生成。
@@ -11,10 +11,15 @@
  *   CF_ACCOUNT_ID    Cloudflare 账户 ID
  *   CF_PAGES_PROJECT Pages 项目名（默认 nav-static）
  *   SITE_BASE        站点根 URL（默认 https://cr.72tool.com）
+ * 可选：PLAUSIBLE_DOMAIN  无 Cookie 统计域名（不配置则不注入脚本）
  */
 import { blake3Hash } from './blake3-js.js';
 
 const LANGS = ['zh', 'en', 'es', 'fr', 'de'];
+const POLICY_TYPES = ['privacy', 'terms', 'cookies', 'dmca'];
+const POLICY_LANGS = ['zh', 'en'];
+const EXTRA_ASSETS = ['policy.html', 'blog.html', 'post.html', 'about.html', 'faq.html', 'favicon.svg', 'apple-touch-icon.png'];
+const POST_SLUGS = ['nav-guide', 'bookmark-tips', 'ai-tools', 'privacy-habits'];
 
 function enc(s) { return new TextEncoder().encode(s); }
 function toBase64(text) {
@@ -28,10 +33,11 @@ function toBase64(text) {
 }
 
 /** 复刻 wrangler 的 hashFile：BLAKE3(base64内容 + 扩展名) 前 32 位 hex */
-function fileHash(content, name) {
+function fileHashFromBase64(b64, name) {
   const ext = name.includes('.') ? name.split('.').pop() : '';
-  return blake3Hash(toBase64(content) + ext).slice(0, 32);
+  return blake3Hash(b64 + ext).slice(0, 32);
 }
+function fileHash(text, name) { return fileHashFromBase64(toBase64(text), name); }
 
 function countLinks(nodes) {
   let total = 0;
@@ -42,29 +48,94 @@ function countLinks(nodes) {
   return total;
 }
 
+const esc = (url) => url.replace(/&/g, '&amp;');
+
+function hreflangs(makeUrl, langs = LANGS) {
+  const lines = langs.map(code => {
+    const tag = code === 'zh' ? 'zh-CN' : code;
+    return `    <xhtml:link rel="alternate" hreflang="${tag}" href="${esc(makeUrl(code))}"/>`;
+  });
+  const def = langs[0] === 'zh' ? 'en' : langs[0];
+  lines.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${esc(makeUrl(def))}"/>`);
+  return lines.join('\n');
+}
+
+function urlBlock(loc, alts, freq, priority) {
+  return `  <url>\n    <loc>${esc(loc)}</loc>\n${alts}\n    <changefreq>${freq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
+}
+
 function buildSitemap(data, base) {
   const urls = [];
   for (const lang of LANGS) {
-    urls.push(`  <url><loc>${base}/?lang=${lang}</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`);
+    urls.push(urlBlock(`${base}/?lang=${lang}`, hreflangs(c => `${base}/?lang=${c}`), 'daily', '1.0'));
+  }
+  for (const page of ['blog.html', 'about.html', 'faq.html']) {
+    for (const lang of LANGS) {
+      urls.push(urlBlock(
+        `${base}/${page}?lang=${lang}`,
+        hreflangs(c => `${base}/${page}?lang=${c}`),
+        'weekly', '0.7'));
+    }
+  }
+  for (const slug of POST_SLUGS) {
+    for (const lang of LANGS) {
+      urls.push(urlBlock(
+        `${base}/post.html?slug=${slug}&lang=${lang}`,
+        hreflangs(c => `${base}/post.html?slug=${slug}&lang=${c}`),
+        'weekly', '0.6'));
+    }
+  }
+  for (const p of POLICY_TYPES) {
+    for (const lang of POLICY_LANGS) {
+      urls.push(urlBlock(
+        `${base}/policy?type=${p}&lang=${lang}`,
+        hreflangs(c => `${base}/policy?type=${p}&lang=${c}`, POLICY_LANGS),
+        'monthly', '0.3'));
+    }
   }
   function walk(nodes, prefix) {
     for (const node of nodes) {
       const cat = prefix ? prefix + '/' + node.id : node.id;
       const path = encodeURIComponent(cat);
       for (const lang of LANGS) {
-        urls.push(`  <url><loc>${base}/?cat=${path}&amp;lang=${lang}</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`);
+        urls.push(urlBlock(
+          `${base}/?cat=${path}&lang=${lang}`,
+          hreflangs(c => `${base}/?cat=${path}&lang=${c}`),
+          'weekly', '0.8'));
+      }
+      // 网址详情页 × 5 语言
+      for (const link of node.links || []) {
+        const sid = encodeURIComponent(String(link.id || ''));
+        if (!sid) continue;
+        for (const lang of LANGS) {
+          urls.push(urlBlock(
+            `${base}/?site=${sid}&lang=${lang}`,
+            hreflangs(c => `${base}/?site=${sid}&lang=${c}`),
+            'weekly', '0.6'));
+        }
       }
       walk(node.children || [], cat);
     }
   }
   walk(data, '');
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
+    + urls.join('\n') + '\n</urlset>\n';
 }
 
-function buildHtml(template, data) {
+function buildHtml(template, data, plausibleDomain, submitApi) {
   const dataJs = JSON.stringify(data, null, 2);
-  let html = template.replace(/  var DEFAULT_DATA = \[.*?\n  \];/s, '  var DEFAULT_DATA = ' + dataJs + ';');
+  let html = template.replace(/  var DEFAULT_DATA = \[.*?\n[ \t]*\];/s, '  var DEFAULT_DATA = ' + dataJs + ';');
   html = html.replace('  state = load();', '  state = clone(DEFAULT_DATA); // 静态发布版：使用构建时注入的数据');
+  if (submitApi) {
+    html = html.replace('  var SUBMIT_API = \'\';\n  var SUBMIT_MODE = false;',
+      '  var SUBMIT_API = ' + JSON.stringify(submitApi) + ';\n  var SUBMIT_MODE = true;');
+  }
+  if (plausibleDomain) {
+    const inject = `<script>window.__NAV_ANALYTICS__=${JSON.stringify({ plausible: plausibleDomain })};</script>\n`;
+    html = html.replace('<script type="application/ld+json" id="ldJson"></script>',
+      inject + '<script type="application/ld+json" id="ldJson"></script>');
+  }
   return html;
 }
 
@@ -81,28 +152,50 @@ async function api(path, token, options = {}) {
   return json.result;
 }
 
-/**
- * 执行静态发布
- */
+function arrayBufferToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(bin);
+}
+
+async function readAsset(env, origin, name) {
+  const res = await env.ASSETS.fetch(new URL('/' + name, origin).toString());
+  if (!res.ok) throw new Error('读取静态资产失败: ' + name + ' (' + res.status + ')');
+  if (/\.(png|ico|jpg|webp)$/i.test(name)) {
+    return { text: null, b64: arrayBufferToBase64(await res.arrayBuffer()) };
+  }
+  return { text: await res.text(), b64: null };
+}
+
+/** 执行静态发布 */
 export async function publishStatic(env, data, origin) {
   const token = env.CF_API_TOKEN;
   const account = env.CF_ACCOUNT_ID;
   const project = env.CF_PAGES_PROJECT || 'nav-static';
   const base = (env.SITE_BASE || 'https://cr.72tool.com').replace(/\/$/, '');
+  const plausible = env.PLAUSIBLE_DOMAIN || '';
   if (!token || !account) throw new Error('未配置 CF_API_TOKEN / CF_ACCOUNT_ID，无法自动发布');
 
-  // 1) 读取 index.html 模板（来自 Worker assets）
-  const assetUrl = new URL('/index.html', origin).toString();
-  const tplRes = await env.ASSETS.fetch(assetUrl);
-  if (!tplRes.ok) throw new Error('读取 index.html 模板失败: ' + tplRes.status);
-  const template = await tplRes.text();
+  // 1) 读取模板与附加资产（来自 Worker assets）
+  const templateObj = await readAsset(env, origin, 'index.html');
+  const template = templateObj.text;
+  const extraText = {};
+  for (const name of EXTRA_ASSETS) extraText[name] = await readAsset(env, origin, name);
 
-  // 2) 生成三个文件
+  // 2) 生成文件集合
   const files = {
-    'index.html': buildHtml(template, data),
+    'index.html': buildHtml(template, data, plausible, (env.SUBMIT_API || '').replace(/\/$/, '') + '/api/submit'),
     'sitemap.xml': buildSitemap(data, base),
-    'robots.txt': 'User-agent: *\nAllow: /\n\nSitemap: ' + base + '/sitemap.xml\n',
+    'robots.txt': 'User-agent: *\nAllow: /\n\nDisallow: /admin.html\nDisallow: /api/\n\nSitemap: ' + base + '/sitemap.xml\n',
   };
+  for (const name of EXTRA_ASSETS) files[name] = extraText[name];
+  for (const name of ['index.html', 'sitemap.xml', 'robots.txt']) {
+    files[name] = { text: files[name], b64: null };
+  }
 
   // 3) 拿 upload-token (JWT)
   const uploadToken = await api(`/accounts/${account}/pages/projects/${project}/upload-token`, token);
@@ -110,9 +203,10 @@ export async function publishStatic(env, data, origin) {
   // 4) 计算 wrangler 兼容 hash 并上传文件字节（base64）
   const payload = [];
   const manifest = {};
-  for (const [name, content] of Object.entries(files)) {
-    const hash = fileHash(content, name);
-    payload.push({ key: hash, value: toBase64(content), metadata: { contentType: contentTypeOf(name) }, base64: true });
+  for (const [name, item] of Object.entries(files)) {
+    const b64 = (item.b64 !== null && item.b64 !== undefined) ? item.b64 : toBase64(item.text);
+    const hash = fileHashFromBase64(b64, name);
+    payload.push({ key: hash, value: b64, metadata: { contentType: contentTypeOf(name) }, base64: true });
     manifest['/' + name] = hash;
   }
   await api('/pages/assets/upload', uploadToken.jwt, {
@@ -143,5 +237,7 @@ function contentTypeOf(name) {
   if (name.endsWith('.html')) return 'text/html; charset=utf-8';
   if (name.endsWith('.xml')) return 'application/xml; charset=utf-8';
   if (name.endsWith('.txt')) return 'text/plain; charset=utf-8';
+  if (name.endsWith('.svg')) return 'image/svg+xml';
+  if (name.endsWith('.png')) return 'image/png';
   return 'application/octet-stream';
 }

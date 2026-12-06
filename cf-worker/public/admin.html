@@ -55,6 +55,7 @@
   .link-row { display:flex; gap:8px; align-items:center; padding:7px 0; border-bottom:1px dashed #eef1f6; }
   .link-row:last-child { border-bottom:0; }
   .link-row input.f-name { flex:1.1; } .link-row input.f-url { flex:1.6; } .link-row input.f-desc { flex:1.3; }
+  .link-row input.f-image { flex:1.1; }
   .link-row input { padding:7px 9px; font-size:12.5px; }
   .icon-btn { border:1px solid var(--border); background:#fff; cursor:pointer; color:var(--muted);
               font-size:13px; padding:5px 9px; border-radius:7px; transition:.16s; white-space:nowrap; }
@@ -67,6 +68,17 @@
   .i18n-grid .hint { font-size:12px; color:var(--muted); margin:0 0 6px; }
   .node-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .review-card { display:none; margin-bottom:16px; border-color:#f0d8a8; }
+  .review-card.show { display:block; }
+  .review-item { padding:12px 0; border-bottom:1px dashed #eef1f6; }
+  .review-item:last-child { border-bottom:0; }
+  .review-meta { font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .review-meta b { color:var(--text); }
+  .review-links { font-size:12.5px; line-height:1.9; word-break:break-all; }
+  .review-links a { color:var(--accent); }
+  .review-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .review-empty { color:var(--muted); font-size:13px; padding:8px 0; }
+  .badge-count { display:inline-block; min-width:18px; padding:0 5px; border-radius:9px; background:#f0a500; color:#fff; font-size:11px; text-align:center; margin-left:3px; }
   .savebar { position:sticky; bottom:0; background:linear-gradient(180deg,transparent,#f5f7fb 20%);
              padding:14px 0 6px; display:flex; justify-content:flex-end; gap:10px; align-items:center; z-index:5; }
   .dirty { color:#d98a00; font-size:12px; font-weight:600; }
@@ -82,6 +94,10 @@
   .modal h3 { margin:0 0 12px; font-size:17px; }
   .modal p { margin:0 0 12px; color:var(--muted); line-height:1.7; font-size:13px; }
   .modal input { width:100%; margin-bottom:10px; }
+  .modal textarea { width:100%; min-height:150px; margin-bottom:10px; padding:9px 11px;
+                    border:1px solid var(--border); border-radius:8px; font-family:ui-monospace,Consolas,monospace;
+                    font-size:12px; line-height:1.5; resize:vertical; color:var(--text); background:#fff; }
+  .modal textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(91,124,255,.12); }
   .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
   .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
            background:#1f2430; color:#fff; padding:11px 20px; border-radius:10px; font-size:13px;
@@ -97,7 +113,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div><h1>导航页 <span>后台管理</span></h1><div class="badge" id="badge">云端后台 · 数据保存在 Cloudflare KV · 保存后前台实时生效</div></div>
+    <div><h1>导航页 <span>后台管理</span></h1><div class="badge" id="badge">本地后台 · 数据保存在 data/navdata.json · 保存后前台实时生效</div></div>
     <div class="row" id="headerBtns">
       <button class="btn btn-sm" id="openSiteBtn">打开前台</button>
       <button class="btn btn-sm" id="pwdBtn">修改密码</button>
@@ -117,9 +133,30 @@
     <div class="toolbar">
       <div class="row">
         <button class="btn btn-primary btn-sm" id="addCatBtn">＋ 新建一级分类</button>
+        <button class="btn btn-sm" id="fillI18nBtn" title="扫描所有分类和网址，只补缺失的译文，保留手工填写的内容">🌐 一键补齐多语言</button>
+        <button class="btn btn-sm" id="bulkAddBtn" title="每行一条，按分类批量添加网址">⚡ 批量添加网址</button>
+        <button class="btn btn-sm" id="importBtn" title="粘贴或选择 JSON 文件导入，导入后自动补齐多语言">导入 JSON</button>
+        <button class="btn btn-sm" id="reviewBtn" title="查看访客投稿，审核通过后自动发布">📥 待审核投稿<span class="badge-count hidden" id="reviewCount">0</span></button>
+        <button class="btn btn-sm" id="commentBtn" title="查看访客评论，审核通过后对外显示">💬 待审评论<span class="badge-count hidden" id="commentCount">0</span></button>
         <button class="btn btn-sm" id="reloadBtn">重新加载</button>
       </div>
       <div class="badge" id="stat"></div>
+    </div>
+    <div class="card review-card" id="reviewCard">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">待审核投稿</h2>
+        <button class="btn btn-sm" id="reviewRefresh">刷新列表</button>
+      </div>
+      <p class="hint">访客提交的新网址与新分类会先进入这里。通过后自动合并到正式数据并重建前台；拒绝则直接丢弃。</p>
+      <div id="reviewList"><div class="review-empty">加载中…</div></div>
+    </div>
+    <div class="card review-card" id="commentCard">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">待审核评论</h2>
+        <button class="btn btn-sm" id="commentRefresh">刷新列表</button>
+      </div>
+      <p class="hint">访客对单站详情页的留言先进入这里。通过后对外显示；拒绝则直接丢弃。</p>
+      <div id="commentList"><div class="review-empty">加载中…</div></div>
     </div>
     <div id="cats"></div>
     <div class="savebar">
@@ -188,6 +225,103 @@
       body: JSON.stringify(data || {})
     }).then(function (r) { return r.json(); });
   }
+  // ---------- 多语言自动补齐 ----------
+  // 返回缺少译文的语言代码；已有译文一律保留，不主动覆盖
+  function missingLangs(item, withDesc) {
+    var miss = [];
+    var name = String(item.name || '').trim();
+    var desc = withDesc ? String(item.desc || '').trim() : '';
+    if (!name) return miss;
+    I18N_LANGS.forEach(function (pair) {
+      var code = pair[0], e = (item.i18n && item.i18n[code]) || {};
+      if (!String(e.name || '').trim() || (desc && !String(e.desc || '').trim())) miss.push(code);
+    });
+    return miss;
+  }
+  // merge=true 只写入译文、保留已有内容（批量补齐用）；否则整体覆盖（新建 / 改名重翻用）
+  function applyI18n(item, i18n, merge, withDesc, silent) {
+    if (!item || !i18n || typeof i18n !== 'object') return false;
+    var next = merge && item.i18n ? JSON.parse(JSON.stringify(item.i18n)) : {};
+    var changed = false;
+    Object.keys(i18n).forEach(function (code) {
+      var src = i18n[code] || {}, cur = next[code] || {};
+      var name = String(src.name || cur.name || '').trim();
+      var desc = withDesc ? String(src.desc || cur.desc || '').trim() : '';
+      if (!name && !desc) return;
+      next[code] = withDesc ? { name: name, desc: desc } : { name: name };
+      if (!String(cur.name || '').trim() || name !== String(cur.name || '').trim() ||
+          (withDesc && desc && !String(cur.desc || '').trim())) changed = true;
+    });
+    if (!Object.keys(next).length) return false;
+    item.i18n = next;
+    if (changed) {
+      markDirty();
+      if (!silent) render();
+    }
+    return changed;
+  }
+  // 新建用全量；改名用 opts.langs 缺省 + merge=false（覆盖旧译文）；补缺用 merge=true
+  function autoTranslate(item, withDesc, opts) {
+    opts = opts || {};
+    if (!token || !item || !item.name) return;
+    api('/api/translate', {
+      token: token,
+      text: item.name,
+      desc: withDesc ? (item.desc || '') : '',
+      langs: opts.langs || null
+    }).then(function (res) {
+      if (applyI18n(item, res && res.i18n, !!opts.merge, withDesc, false)) {
+        toast(opts.msg || '已自动补齐多语言，可在 🌐 中修改');
+      }
+    }).catch(function () {});
+  }
+  function collectTargets() {
+    var out = [], seq = 0;
+    function walk(node) {
+      var miss = missingLangs(node, false);
+      if (miss.length) out.push({ key: 'k' + (++seq), ref: node, text: node.name, desc: '', langs: miss, withDesc: false });
+      (node.links || []).forEach(function (l) {
+        var m = missingLangs(l, true);
+        if (m.length) out.push({ key: 'k' + (++seq), ref: l, text: l.name, desc: l.desc || '', langs: m, withDesc: true });
+      });
+      (node.children || []).forEach(walk);
+    }
+    state.forEach(walk);
+    return out;
+  }
+  function runBatch(targets) {
+    var btn = $('fillI18nBtn'), label = '🌐 一键补齐多语言';
+    if (!targets.length) { toast('所有分类和网址的多语言字段都已齐全'); return; }
+    btn.disabled = true;
+    var index = 0, done = 0;
+    function step() {
+      if (index >= targets.length) {
+        btn.disabled = false; btn.textContent = label;
+        if (done) { markDirty(); render(); }
+        toast('补齐完成：更新 ' + done + ' 条' + (done ? '，记得点「保存全部更改」' : ''));
+        return;
+      }
+      var chunk = targets.slice(index, index + 10);
+      index += chunk.length;
+      btn.textContent = '🌐 补齐中 ' + index + '/' + targets.length;
+      api('/api/translate/batch', {
+        token: token,
+        items: chunk.map(function (t) {
+          return { key: t.key, text: t.text, desc: t.desc, langs: t.langs };
+        })
+      }).then(function (res) {
+        if (res && res.ok && Array.isArray(res.results)) {
+          var map = {};
+          res.results.forEach(function (r) { if (r && r.key) map[r.key] = r.i18n; });
+          chunk.forEach(function (t) {
+            if (applyI18n(t.ref, map[t.key], true, t.withDesc, true)) done++;
+          });
+        }
+        step();
+      }).catch(function () { step(); });
+    }
+    step();
+  }
   function markDirty() {
     dirty = true;
     $('dirty').classList.remove('hidden');
@@ -204,6 +338,7 @@
     if (!node || typeof node !== 'object') return null;
     if (!Array.isArray(node.links)) node.links = [];
     if (!Array.isArray(node.children)) node.children = [];
+    node.links.forEach(function (l) { if (!Array.isArray(l.tags)) l.tags = []; if (!Array.isArray(l.cats)) l.cats = []; });
     node.children = node.children.map(normalizeNode).filter(Boolean);
     return node;
   }
@@ -247,7 +382,7 @@
   $('modalOk').addEventListener('click', function () {
     var cb = modalCb;
     var vals = {};
-    Array.prototype.forEach.call($('modalBody').querySelectorAll('input'), function (inp) {
+    Array.prototype.forEach.call($('modalBody').querySelectorAll('input, textarea'), function (inp) {
       if (inp.id) vals[inp.id] = inp.value;
     });
     closeModal();
@@ -269,7 +404,7 @@
   $('loginBtn').addEventListener('click', function () {
     var pwd = $('pwdInput').value;
     api('/api/login', { password: pwd }).then(function (r) {
-      if (r.ok) { token = r.token; sessionStorage.setItem('nav-admin-token', token); showAdmin(); load(); toast('登录成功'); }
+      if (r.ok) { token = r.token; sessionStorage.setItem('nav-admin-token', token); showAdmin(); load(); loadCommentReview(); toast('登录成功'); }
       else { $('loginErr').textContent = r.error || '登录失败'; }
     }).catch(function () { $('loginErr').textContent = '无法连接后台服务'; });
   });
@@ -310,7 +445,177 @@
       var totalNodes = state.reduce(function (s, c) { return s + countNodes(c); }, 0);
       $('stat').textContent = state.length + ' 个一级分类 · ' + totalNodes + ' 个分类节点 · ' + totalLinks + ' 个网址';
     }).catch(function (e) { toast('加载失败：' + e.message); });
+    loadReview();
   }
+
+  // ---------- 访客投稿审核 ----------
+  var reviewSubs = [];
+  function catOptions(selected) {
+    var out = '<option value="">（使用投稿提议的分类）</option>';
+    function walk(list, depth) {
+      list.forEach(function (n) {
+        var pad = new Array(depth + 1).join('　');
+        out += '<option value="' + esc(n.id) + '"' + (n.id === selected ? ' selected' : '') + '>' + pad + esc(n.name) + '</option>';
+        if (n.children && n.children.length) walk(n.children, depth + 1);
+      });
+    }
+    walk(state, 0);
+    return out;
+  }
+  function loadReview() {
+    fetch('/api/submissions', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error || '加载失败');
+        reviewSubs = r.submissions || [];
+        renderReview();
+      })
+      .catch(function (e) { toast('投稿列表加载失败：' + e.message); });
+  }
+  function renderReview() {
+    var count = $('reviewCount');
+    count.textContent = reviewSubs.length;
+    count.classList.toggle('hidden', reviewSubs.length === 0);
+    var list = $('reviewList');
+    if (!reviewSubs.length) {
+      list.innerHTML = '<div class="review-empty">暂无待审核投稿。</div>';
+      return;
+    }
+    list.innerHTML = '';
+    reviewSubs.forEach(function (sub) {
+      var item = document.createElement('div');
+      item.className = 'review-item';
+      var target = sub.newCatName ? ('新分类：' + esc(sub.newCatName)) : ('已有分类 ID：' + esc(sub.catId));
+      var time = sub.createdAt ? new Date(sub.createdAt).toLocaleString('zh-CN') : '';
+      var links = (sub.items || []).map(function (it) {
+        return '<div>· <a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.name) + '</a>' +
+          (it.desc ? ' — ' + esc(it.desc) : '') + '</div>';
+      }).join('');
+      item.innerHTML =
+        '<div class="review-meta"><b>' + target + '</b> · ' + esc(time) + ' · ' + (sub.items || []).length + ' 条网址</div>' +
+        '<div class="review-links">' + links + '</div>' +
+        '<div class="review-actions">' +
+          '<button class="btn btn-primary btn-sm" data-act="approve">通过</button>' +
+          '<button class="btn btn-sm" data-act="edit">修改后通过</button>' +
+          '<button class="btn btn-danger btn-sm" data-act="reject">拒绝</button>' +
+        '</div>';
+      item.querySelector('[data-act="approve"]').addEventListener('click', function () { doReview(sub.id, 'approve'); });
+      item.querySelector('[data-act="reject"]').addEventListener('click', function () { doReview(sub.id, 'reject'); });
+      item.querySelector('[data-act="edit"]').addEventListener('click', function () { openReviewEditor(sub); });
+      list.appendChild(item);
+    });
+  }
+  function doReview(id, action, edit) {
+    api('/api/review', { token: token, id: id, action: action, edit: edit || null })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error || '操作失败');
+        toast(action === 'approve' ? '已通过并发布到前台' : '已拒绝投稿');
+        loadReview();
+        if (action === 'approve') load(); // 同步正式数据
+      })
+      .catch(function (e) { toast('操作失败：' + e.message); });
+  }
+  function openReviewEditor(sub) {
+    var body = '<p class="hint">修改分类与网址后通过。网址需带 http(s)。</p>' +
+      '<label>目标分类</label><select id="rv_cat">' + catOptions(sub.catId) + '</select>' +
+      '<label>或新分类名（填了会优先新建/合并同名分类）</label><input id="rv_newcat" value="' + esc(sub.newCatName || '') + '">' +
+      '<label>网址（每行一条：名称 | 网址 | 描述 | 标签）</label>' +
+      '<textarea id="rv_items" rows="6">' + (sub.items || []).map(function (it) {
+        var base = [it.name, it.url, it.desc].filter(Boolean).join(' | ');
+        return base + ((it.tags && it.tags.length) ? ' | ' + it.tags.join(',') : '');
+      }).join('\n') + '</textarea>';
+    openModal('修改投稿后通过', body, '保存并通过', function (vals) {
+      var items = (vals.rv_items || '').split('\n').map(function (line) {
+        var p = line.split('|').map(function (x) { return x.trim(); });
+        var tags = (p[3] || '').split(/[,，、\/]/).map(function (t) { return t.replace(/^#/, '').trim(); }).filter(Boolean).slice(0, 8);
+        return { name: p[0], url: p[1] || '', desc: p[2] || '', tags: tags };
+      }).filter(function (it) { return it.name && it.url; });
+      doReview(sub.id, 'approve', {
+        catId: vals.rv_cat || '',
+        newCatName: (vals.rv_newcat || '').trim(),
+        items: items
+      });
+    });
+  }
+  $('reviewBtn').addEventListener('click', function () {
+    var card = $('reviewCard');
+    var show = !card.classList.contains('show');
+    card.classList.toggle('show', show);
+    if (show) loadReview();
+  });
+  $('reviewRefresh').addEventListener('click', loadReview);
+
+  // ---------- 访客评论审核 ----------
+  var reviewComments = [];
+  function loadCommentReview() {
+    if (!token) return;
+    fetch('/api/comments/pending', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error || '加载失败');
+        reviewComments = r.comments || [];
+        renderCommentReview();
+      })
+      .catch(function (e) { toast('评论列表加载失败：' + e.message); });
+  }
+  function siteNameOf(sid) {
+    var found = sid;
+    (function walk(nodes) {
+      (nodes || []).forEach(function (n) {
+        (n.links || []).forEach(function (l) { if (l.id === sid) found = l.name || found; });
+        if (n.children) walk(n.children);
+      });
+    })(state);
+    return found;
+  }
+  function renderCommentReview() {
+    var count = $('commentCount');
+    count.textContent = reviewComments.length;
+    count.classList.toggle('hidden', reviewComments.length === 0);
+    var list = $('commentList');
+    if (!reviewComments.length) { list.innerHTML = '<div class="review-empty">暂无待审核评论。</div>'; return; }
+    list.innerHTML = '';
+    reviewComments.forEach(function (c) {
+      var item = document.createElement('div');
+      item.className = 'review-item';
+      var time = c.createdAt ? new Date(c.createdAt).toLocaleString('zh-CN') : '';
+      item.innerHTML =
+        '<div class="review-meta"><b>' + esc(c.name || '匿名访客') + '</b> · ' + esc(siteNameOf(c.siteId)) + ' · ' + esc(time) + '</div>' +
+        '<div class="review-links">' + esc(c.text) + '</div>' +
+        '<div class="review-actions">' +
+          '<button class="btn btn-primary btn-sm" data-act="approve">通过</button>' +
+          '<button class="btn btn-sm" data-act="edit">修改后通过</button>' +
+          '<button class="btn btn-danger btn-sm" data-act="reject">拒绝</button>' +
+        '</div>';
+      item.querySelector('[data-act="approve"]').addEventListener('click', function () { doCommentReview(c.id, 'approve'); });
+      item.querySelector('[data-act="reject"]').addEventListener('click', function () { doCommentReview(c.id, 'reject'); });
+      item.querySelector('[data-act="edit"]').addEventListener('click', function () {
+        openModal('修改评论后通过',
+          '<label>昵称</label><input id="cm_name" maxlength="40" value="' + esc(c.name || '') + '">' +
+          '<label>评论内容</label><textarea id="cm_text" rows="5">' + esc(c.text) + '</textarea>',
+          '保存并通过', function (vals) {
+            doCommentReview(c.id, 'approve', { name: vals.cm_name, text: vals.cm_text });
+          });
+      });
+      list.appendChild(item);
+    });
+  }
+  function doCommentReview(id, action, edit) {
+    api('/api/comment/review', { token: token, id: id, action: action, edit: edit || null })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error || '操作失败');
+        toast(action === 'approve' ? '评论已通过并对外显示' : '已拒绝评论');
+        loadCommentReview();
+      })
+      .catch(function (e) { toast('操作失败：' + e.message); });
+  }
+  $('commentBtn').addEventListener('click', function () {
+    var card = $('commentCard');
+    var show = !card.classList.contains('show');
+    card.classList.toggle('show', show);
+    if (show) loadCommentReview();
+  });
+  $('commentRefresh').addEventListener('click', loadCommentReview);
 
   // 递归渲染一个节点（含其子节点）
   function renderNode(node, container, depth, siblings, index) {
@@ -327,7 +632,20 @@
       '<button class="icon-btn i18n" data-act="i18n" title="多语言名称">🌐</button>' +
       '<button class="icon-btn" data-act="addchild" title="添加子分类">＋ 子分类</button>' +
       '<button class="icon-btn del" data-act="delnode" title="删除该分类及其全部内容">🗑 删除</button>';
-    head.querySelector('.nodename').addEventListener('input', function () { node.name = this.value; markDirty(); });
+    var origCatName = String(node.name || '').trim();
+    var nameInput = head.querySelector('.nodename');
+    nameInput.addEventListener('input', function () { node.name = this.value; markDirty(); });
+    nameInput.addEventListener('blur', function () {
+      var n = this.value.trim();
+      if (!n) return;
+      if (n !== origCatName) {
+        origCatName = n;
+        autoTranslate(node, false, { msg: '分类已改名，多语言译文已同步更新' });
+      } else {
+        var miss = missingLangs(node, false);
+        if (miss.length) autoTranslate(node, false, { langs: miss, merge: true, msg: '已补齐缺失的多语言' });
+      }
+    });
     head.querySelector('[data-act="i18n"]').addEventListener('click', function () { openI18nEditor(node, false); });
     head.querySelector('[data-act="up"]').addEventListener('click', function () {
       if (moveInArray(siblings, index, -1)) { markDirty(); render(); }
@@ -341,8 +659,10 @@
         '<label for="mChildName">子分类名称</label><input id="mChildName" placeholder="例如：前端框架">',
         '添加', function (vals) {
           var n = (vals.mChildName || '').trim() || '新子分类';
-          node.children.push({ id: uid('c'), name: n, links: [], children: [] });
+          var child = { id: uid('c'), name: n, links: [], children: [] };
+          node.children.push(child);
           markDirty(); render(); toast('已添加子分类「' + n + '」');
+          autoTranslate(child, false);
         });
     });
     head.querySelector('[data-act="delnode"]').addEventListener('click', function () {
@@ -365,11 +685,33 @@
         '<input class="f-name" value="' + esc(link.name) + '" placeholder="名称">' +
         '<input class="f-url" value="' + esc(link.url) + '" placeholder="https://网址">' +
         '<input class="f-desc" value="' + esc(link.desc || '') + '" placeholder="描述">' +
+        '<input class="f-tags" value="' + esc((link.tags || []).join(', ')) + '" placeholder="标签（逗号分隔）">' +
+        '<input class="f-image" value="' + esc(link.image || '') + '" placeholder="预览图片链接（可选）">' +
+        '<button class="icon-btn cats" title="显示在其它分类">🏷</button>' +
         '<button class="icon-btn i18n" title="多语言名称与描述">🌐</button>' +
         '<button class="icon-btn del" title="删除这条网址">✕</button>';
       row.querySelector('.f-name').addEventListener('input', function () { link.name = this.value; markDirty(); });
+      var origLinkName = String(link.name || '').trim();
+      var nameField = row.querySelector('.f-name');
+      nameField.addEventListener('blur', function () {
+        var n = this.value.trim();
+        if (!n) return;
+        if (n !== origLinkName) {
+          origLinkName = n;
+          autoTranslate(link, true, { msg: '网址已改名，多语言译文已同步更新' });
+        } else {
+          var miss = missingLangs(link, true);
+          if (miss.length) autoTranslate(link, true, { langs: miss, merge: true, msg: '已补齐缺失的多语言' });
+        }
+      });
       row.querySelector('.f-url').addEventListener('input', function () { link.url = this.value; markDirty(); });
       row.querySelector('.f-desc').addEventListener('input', function () { link.desc = this.value; markDirty(); });
+      row.querySelector('.f-tags').addEventListener('input', function () {
+        link.tags = this.value.split(/[,，、\/]/).map(function (t) { return t.trim().replace(/^#/, '').slice(0, 20); }).filter(Boolean).slice(0, 8);
+        markDirty();
+      });
+      row.querySelector('.f-image').addEventListener('input', function () { link.image = this.value; markDirty(); });
+      row.querySelector('.icon-btn.cats').addEventListener('click', function () { openLinkCatsEditor(link, node.id); });
       row.querySelector('.icon-btn.i18n').addEventListener('click', function () { openI18nEditor(link, true); });
       row.querySelector('.icon-btn.del').addEventListener('click', function () {
         node.links.splice(li, 1); markDirty(); render(); toast('已删除网址，请点「保存全部更改」');
@@ -378,7 +720,9 @@
     });
     var addBtn = document.createElement('button'); addBtn.className = 'btn btn-sm'; addBtn.textContent = '＋ 添加网址';
     addBtn.addEventListener('click', function () {
-      node.links.push({ id: uid('l'), name: '', url: '', desc: '' }); markDirty(); render();
+      var link = { id: uid('l'), name: '', url: '', desc: '', tags: [], cats: [node.id], i18n: {} };
+      node.links.push(link); markDirty(); render();
+      // 新增网址时名称为空，等用户输入名称后再自动翻译（见 blur 事件）
     });
     links.appendChild(addBtn);
     body.appendChild(links);
@@ -403,9 +747,171 @@
       '<label for="mCatName">分类名称</label><input id="mCatName" placeholder="例如：开发工具">',
       '创建', function (vals) {
         var n = (vals.mCatName || '').trim() || '新分类';
-        state.push({ id: uid('c'), name: n, links: [], children: [] }); markDirty(); render();
+        var cat = { id: uid('c'), name: n, links: [], children: [] };
+        state.push(cat); markDirty(); render();
         toast('已新建分类「' + n + '」，改好后点「保存全部更改」');
+        autoTranslate(cat, false);
       });
+  });
+
+  $('fillI18nBtn').addEventListener('click', function () {
+    if (!token) { toast('请先登录'); return; }
+    var targets = collectTargets();
+    if (!targets.length) { toast('所有分类和网址的多语言字段都已齐全'); return; }
+    openModal('一键补齐多语言',
+      '<p>检测到 <b>' + targets.length + '</b> 条内容缺少译文。只补缺失的语言，🌐 里已手工填写的内容会保留。</p>' +
+      '<p>完成后还需点底部「保存全部更改」才会生效。</p>',
+      '开始补齐', function () { runBatch(targets); });
+  });
+
+  // 批量添加网址：按目标分类一次粘贴多条，格式「网址」或「名称 | 网址 | 描述」
+  // 网址多分类编辑：宿主分类只读显示，其它分类可勾选
+  function openLinkCatsEditor(link, hostId) {
+    var opts = collectCatOptions(state, '', []);
+    var cats = Array.isArray(link.cats) ? link.cats.slice() : [];
+    if (cats.indexOf(hostId) === -1) cats.unshift(hostId);
+    var body = '<p style="color:#6b7280;font-size:12px;margin-bottom:10px">网址实际保存在主分类，勾选的其它分类会同时显示它；编辑内容或删除会在所有分类同步。</p>';
+    body += '<div style="max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px">';
+    opts.forEach(function (o) {
+      var isHost = o.id === hostId;
+      body += '<label style="display:flex;align-items:center;gap:8px;font-size:13px;' + (isHost ? 'opacity:.7' : '') + '">' +
+        '<input type="checkbox" class="lc-cb" value="' + esc(o.id) + '"' + (cats.indexOf(o.id) !== -1 ? ' checked' : '') + (isHost ? ' disabled' : '') + '>' +
+        esc(o.name) + (isHost ? ' <span style="font-size:11px;color:#888">（主分类）</span>' : '') + '</label>';
+    });
+    body += '</div>';
+    openModal('网址显示分类', body, '保存', function () {
+      var next = [hostId];
+      var box = $('modalBody');
+      Array.prototype.forEach.call(box.querySelectorAll('input.lc-cb:checked'), function (cb) { if (cb.value !== hostId) next.push(cb.value); });
+      link.cats = next; markDirty(); toast('已更新显示分类：' + next.length + ' 个，请点「保存全部更改」');
+    });
+  }
+
+  function collectCatOptions(list, prefix, out) {
+    (list || []).forEach(function (node) {
+      var path = prefix ? prefix + ' / ' + node.name : node.name;
+      out.push({ id: node.id, name: path });
+      if (node.children && node.children.length) collectCatOptions(node.children, path, out);
+    });
+    return out;
+  }
+  function findNodeById(list, id) {
+    for (var i = 0; i < (list || []).length; i++) {
+      var n = list[i];
+      if (n.id === id) return n;
+      var found = findNodeById(n.children, id);
+      if (found) return found;
+    }
+    return null;
+  }
+  function normalizeUrl(raw) {
+    var u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    try {
+      var parsed = new URL(u);
+      if (!/^https?:$/.test(parsed.protocol)) return '';
+      return parsed.href;
+    } catch (e) { return ''; }
+  }
+  $('bulkAddBtn').addEventListener('click', function () {
+    if (!token) { toast('请先登录'); return; }
+    var opts = collectCatOptions(state, '', []);
+    if (!opts.length) { toast('请先创建分类'); return; }
+    var html = '<p>每行一条：<code>网址</code> 或 <code>名称 | 网址 | 描述 | 标签</code>。最多 200 条；第一条为主分类，勾选的其它分类会同时显示这批网址。</p>'
+      + '<label for="bulkCat">主分类</label><select id="bulkCat">'
+      + opts.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('')
+      + '</select>'
+      + '<label>同时显示到（多选）</label><div id="bulkCats" style="max-height:130px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px">'
+      + opts.map(function (o) { return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" class="bk-cb" value="' + esc(o.id) + '">' + esc(o.name) + '</label>'; }).join('')
+      + '</div>'
+      + '<label for="bulkText">网址列表</label><textarea id="bulkText" rows="8" placeholder="https://a.com\n名称 | https://b.com | 描述 | 标签1,标签2"></textarea>';
+    openModal('批量添加网址', html, '添加', function (vals) {
+      var node = findNodeById(state, vals.bulkCat);
+      if (!node) { toast('目标分类不存在'); return; }
+      node.links = node.links || [];
+      function toTags(raw) {
+        var out = [], seen = {};
+        String(raw || '').split(/[,，\/、]/).forEach(function (t) {
+          t = t.trim().replace(/^#/, '').slice(0, 20);
+          var k = t.toLowerCase();
+          if (t && !seen[k] && out.length < 8) { seen[k] = 1; out.push(t); }
+        });
+        return out;
+      }
+      var byUrl = {};
+      node.links.forEach(function (l) { if (l.url) { if (!Array.isArray(l.tags)) l.tags = []; byUrl[l.url] = l; } });
+      var added = 0, merged = 0, skipped = 0;
+      String(vals.bulkText || '').split(/\r?\n/).forEach(function (line) {
+        line = line.trim();
+        if (!line || added >= 200) return;
+        var parts = line.split(/\s*\|\s*/);
+        var name = '', rawUrl = '', desc = '', tags = [];
+        if (parts.length >= 2) {
+          name = parts[0].trim(); rawUrl = parts[1].trim();
+          if (parts.length >= 4) { desc = parts.slice(2, -1).join(' | ').trim(); tags = toTags(parts[parts.length - 1]); }
+          else { desc = parts.slice(2).join(' | ').trim(); }
+        } else { rawUrl = parts[0].trim(); }
+        var url = normalizeUrl(rawUrl);
+        if (!url) { skipped++; return; }
+        var host;
+        try { host = new URL(url).hostname; } catch (e) { skipped++; return; }
+        if (!host || (!/\./.test(host) && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host))) { skipped++; return; }
+        var exist = byUrl[url];
+        if (exist) {
+          var seen = {}, all = (exist.tags || []).concat(tags);
+          exist.tags = all.filter(function (t) { var k = t.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 12);
+          merged++;
+          return;
+        }
+        if (!name) { try { name = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { name = rawUrl; } }
+        var bkCats = [vals.bulkCat];
+        var bkBox = $('modalBody').querySelector('#bulkCats');
+        if (bkBox) Array.prototype.forEach.call(bkBox.querySelectorAll('input.bk-cb:checked'), function (cb) { if (bkCats.indexOf(cb.value) === -1) bkCats.push(cb.value); });
+        var link = { id: uid('l'), name: name.slice(0, 40), url: url, desc: desc.slice(0, 60), tags: tags, i18n: {}, cats: bkCats };
+        node.links.push(link); byUrl[url] = link; added++;
+      });
+      if (!added && !merged) { toast('没有有效的网址' + (skipped ? '（跳过 ' + skipped + ' 条）' : '')); return; }
+      markDirty(); render();
+      toast('新增 ' + added + ' 条' + (merged ? '，合并标签 ' + merged + ' 条' : '') + (skipped ? '，跳过 ' + skipped + ' 条' : '') + '，正在补齐多语言');
+      runBatch(collectTargets());
+    });
+  });
+
+  $('importBtn').addEventListener('click', function () {
+    if (!token) { toast('请先登录'); return; }
+    openModal('导入 JSON 数据',
+      '<p>粘贴导航数据 JSON 数组，或选择 .json 文件。导入会替换当前列表，随后自动补齐缺失的多语言；<b>不会立即保存</b>，确认后再点「保存全部更改」。</p>' +
+      '<input type="file" id="importFile" accept=".json,application/json">' +
+      '<label for="importText">JSON 内容</label><textarea id="importText" placeholder="粘贴 JSON 数组，例如 [{...}]"></textarea>',
+      '导入', function (vals) {
+        var raw = String(vals.importText || '').trim();
+        if (!raw) { toast('请先粘贴 JSON 或选择文件'); return; }
+        var arr;
+        try { arr = JSON.parse(raw); } catch (e) { toast('JSON 格式错误：' + e.message); return; }
+        if (!Array.isArray(arr)) { toast('顶层必须是数组'); return; }
+        function ensureIds(node) {
+          if (!node.id) node.id = uid('c');
+          (node.links || []).forEach(function (l) { if (!l.id) l.id = uid('l'); });
+          (node.children || []).forEach(ensureIds);
+        }
+        arr.forEach(ensureIds);
+        state = arr.map(normalizeNode).filter(Boolean);
+        markDirty(); render();
+        var totalLinks = state.reduce(function (s, c) { return s + countLinks(c); }, 0);
+        var totalNodes = state.reduce(function (s, c) { return s + countNodes(c); }, 0);
+        $('stat').textContent = state.length + ' 个一级分类 · ' + totalNodes + ' 个分类节点 · ' + totalLinks + ' 个网址';
+        toast('已导入 ' + state.length + ' 个分类，正在补齐多语言');
+        runBatch(collectTargets());
+      });
+    var fileInput = $('importFile');
+    if (fileInput) fileInput.addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () { $('importText').value = String(reader.result || ''); };
+      reader.readAsText(f, 'utf-8');
+    });
   });
 
   function validateNode(node, label) {

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<title>政策与条款</title>
+<meta name="description" content="本站的隐私政策、使用条款、Cookie 声明与版权投诉渠道。">
+<meta name="robots" content="index,follow">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="canonical" id="canonicalLink" href="">
+<style>
+  :root { --bg:#f5f7fb; --surface:#fff; --border:#e7ebf2; --text:#172033; --muted:#6b7688; --accent:#4f6ef7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif; line-height:1.8; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .top { background:var(--surface); border-bottom:1px solid var(--border); padding:16px 20px; position:sticky; top:0; z-index:2; }
+  .top-inner { max-width:820px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .back { font-size:14px; font-weight:600; }
+  .langs { display:flex; gap:6px; }
+  .langs a { font-size:12px; padding:4px 9px; border:1px solid var(--border); border-radius:8px; color:var(--muted); }
+  .langs a.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .site-links { display:flex; gap:12px; font-size:13px; }
+  .site-links a { color:var(--muted); }
+  main { max-width:820px; margin:0 auto; padding:34px 20px 60px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:32px 34px; box-shadow:0 12px 28px rgba(28,45,90,.04); }
+  h1 { margin:0 0 6px; font-size:26px; }
+  .meta { margin:0 0 26px; color:var(--muted); font-size:13px; }
+  h2 { font-size:17px; margin:28px 0 8px; }
+  h2:first-child { margin-top:0; }
+  p, li { font-size:14px; color:#39445a; }
+  ul { padding-left:22px; }
+  .nav-links { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 22px; }
+  .nav-links a { font-size:13px; padding:6px 12px; border:1px solid var(--border); border-radius:9px; background:#fafbff; }
+  .nav-links a.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  footer { max-width:820px; margin:0 auto; padding:0 20px 40px; color:var(--muted); font-size:12px; text-align:center; }
+  @media (max-width:600px) {
+    .card { padding:22px 18px; }
+    .top-inner { flex-wrap:wrap; }
+    .site-links { width:100%; order:3; flex-wrap:wrap; }
+    h1 { font-size:22px; }
+    p, li { font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="top-inner">
+  <a class="back" href="/">← <span data-i18n="back">返回导航页</span></a>
+  <nav class="site-links"><a href="/blog.html">博客</a><a href="/about.html">关于</a><a href="/faq.html">常见问题</a></nav>
+  <div class="langs"><a href="?lang=zh" data-lang="zh">中文</a><a href="?lang=en" data-lang="en">English</a></div>
+</div></div>
+<main><div class="card">
+  <div class="nav-links">
+    <a href="?type=privacy" data-type="privacy">隐私政策</a>
+    <a href="?type=terms" data-type="terms">使用条款</a>
+    <a href="?type=cookies" data-type="cookies">Cookie 声明</a>
+    <a href="?type=dmca" data-type="dmca">DMCA / 版权投诉</a>
+  </div>
+  <h1 id="docTitle">隐私政策</h1>
+  <p class="meta" id="docMeta"></p>
+  <div id="docBody"></div>
+</div></main>
+<footer id="footNote"></footer>
+<script>
+(function () {
+  'use strict';
+  var CONTACT = '706435396@qq.com'; // 如需更换投诉/联系邮箱，改这里即可
+  function wrap(s) { return s.replace('{{EMAIL}}', '<a href="mailto:' + CONTACT + '">' + CONTACT + '</a>'); }
+
+  var DOCS = {
+    privacy: {
+      zh: { title:'隐私政策', body:`
+<h2>我们收集什么</h2>
+<p>本站是一个纯静态导航页。我们不提供注册账号，不主动收集姓名、电话、支付信息等个人身份信息。你在本机浏览器中的收藏、语言偏好与成年确认状态，只保存在你自己的设备上（localStorage），不会上传到服务器。</p>
+<p>如果你选择使用可选的、无 Cookie 的访问统计（见 Cookie 声明），统计服务只会记录页面浏览、来源国家/地区、浏览器类型等聚合数据，不会用于跨站追踪。</p>
+<h2>我们如何使用</h2>
+<ul><li>维持导航页的基本功能（分类浏览、搜索、收藏、语言切换）。</li><li>了解站点整体的访问趋势，以改进内容组织。</li><li>在收到合法投诉时，核验并处理相关链接。</li></ul>
+<h2>第三方链接</h2>
+<p>本站只提供指向第三方网站的链接。点击后你将离开本站，第三方网站的隐私实践由其各自政策约束，我们无法控制也不为其内容负责。</p>
+<h2>儿童与未成年人</h2>
+<p>本站内容面向 18 周岁及以上成年人。我们不会有意收集未成年人的信息。如果你发现未成年人相关信息，请通过 {{EMAIL}} 联系我们。</p>
+<h2>地区合规</h2>
+<p>不同司法区对成年内容有不同要求。我们可能根据访问者所在地区调整年龄确认流程，并保留限制特定地区访问的权利。</p>
+<h2>你的选择</h2>
+<p>你可以随时清除浏览器中的站点数据来删除本地保存的偏好；也可以拒绝可选的访问统计（若所在地区启用了同意提示）。</p>
+<h2>联系我们</h2><p>隐私相关问题请联系：{{EMAIL}}</p>` },
+      en: { title:'Privacy Policy', body:`
+<h2>What we collect</h2>
+<p>This site is a static navigation page. We do not offer user accounts and do not actively collect names, phone numbers, payment details or other personally identifying information. Your bookmarks, language preference and age-confirmation state are stored only in your own browser (localStorage) and are never uploaded.</p>
+<p>If optional cookie-free analytics is enabled (see the Cookie Notice), the provider receives aggregate page views, approximate country/region and browser type. It is not used for cross-site tracking.</p>
+<h2>How we use it</h2>
+<ul><li>To operate the core features: browsing categories, search, bookmarks and language switching.</li><li>To understand overall traffic trends and improve the directory.</li><li>To review and act on legitimate complaints about listed links.</li></ul>
+<h2>Third-party links</h2>
+<p>We only provide links to third-party websites. Once you leave this site, those sites' own privacy policies apply. We do not control and are not responsible for their content or practices.</p>
+<h2>Children and minors</h2>
+<p>This site is intended for adults aged 18 and over. We do not knowingly collect information from minors. If you believe a minor's information is present, contact {{EMAIL}}.</p>
+<h2>Jurisdictional compliance</h2>
+<p>Age-verification requirements differ by jurisdiction. We may apply a stricter confirmation flow depending on your region and reserve the right to restrict access in certain locations.</p>
+<h2>Your choices</h2>
+<p>You can clear this site's data in your browser at any time to remove locally stored preferences, and you can decline optional analytics where a consent prompt is shown.</p>
+<h2>Contact</h2><p>Privacy enquiries: {{EMAIL}}</p>` }
+    },
+    terms: {
+      zh: { title:'使用条款', body:`
+<h2>接受条款</h2><p>访问或使用本站即表示你已阅读并同意本条款。若你不同意，请停止访问。</p>
+<h2>适格用户</h2><p>你须达到所在司法区规定的法定成年年龄（至少 18 周岁）方可使用本站。我们可能要求额外的年龄确认。</p>
+<h2>允许的使用</h2><ul><li>浏览、搜索和收藏本站列出的链接。</li><li>在你的设备上保存本站提供的偏好设置。</li></ul>
+<h2>禁止的行为</h2><ul><li>利用本站从事任何违反适用法律的活动。</li><li>自动化批量抓取、干扰服务运行或绕过访问限制。</li><li>冒充他人、提交虚假投诉或侵犯他人合法权益。</li></ul>
+<h2>第三方内容</h2><p>本站是链接目录，不托管也不审查第三方网站内容。对链接的可用性、准确性或合法性不作保证。点击链接即由你自行承担风险。</p>
+<h2>免责声明</h2><p>本站按“现状”提供。在法律允许范围内，我们对因使用或无法使用本站造成的损失不承担责任。</p>
+<h2>条款变更</h2><p>我们可能更新本条款，更新后的版本会在本页面公布并标注更新日期。</p>
+<h2>联系</h2><p>条款相关问题：{{EMAIL}}</p>` },
+      en: { title:'Terms of Use', body:`
+<h2>Acceptance</h2><p>By accessing or using this site you agree to these terms. If you do not agree, please stop using the site.</p>
+<h2>Eligibility</h2><p>You must be of legal adult age in your jurisdiction (at least 18) to use this site. Additional age confirmation may be required.</p>
+<h2>Permitted use</h2><ul><li>Browse, search and bookmark the links listed here.</li><li>Store preferences provided by this site on your own device.</li></ul>
+<h2>Prohibited conduct</h2><ul><li>Using the site for any activity that violates applicable law.</li><li>Automated mass scraping, disrupting the service, or bypassing access controls.</li><li>Impersonating others, submitting false complaints, or infringing others' rights.</li></ul>
+<h2>Third-party content</h2><p>This site is a link directory. We do not host or vet third-party websites and make no warranty about their availability, accuracy or legality. You follow links at your own risk.</p>
+<h2>Disclaimer</h2><p>The site is provided "as is". To the extent permitted by law, we are not liable for losses arising from use or inability to use the site.</p>
+<h2>Changes</h2><p>We may update these terms; the revised version will be posted here with a new date.</p>
+<h2>Contact</h2><p>Terms enquiries: {{EMAIL}}</p>` }
+    },
+    cookies: {
+      zh: { title:'Cookie 声明', body:`
+<h2>我们使用什么</h2>
+<p>本站核心功能<strong>不使用任何追踪 Cookie</strong>。语言选择、收藏和成年确认状态使用浏览器本地存储（localStorage），这些信息不会发送到服务器。</p>
+<h2>可选访问统计</h2>
+<p>我们可能启用无 Cookie 的轻量统计（Cloudflare Web Analytics 或 Plausible）。这类工具不写入 Cookie，不跨站追踪，只提供聚合的访问数据。若你所在地区要求同意，我们会先显示提示。</p>
+<h2>第三方 Cookie</h2>
+<p>本站自身不投放广告 Cookie。你访问的第三方网站可能使用自己的 Cookie，其政策由这些网站负责。</p>
+<h2>如何管理</h2>
+<ul><li>在浏览器设置中清除本站的本地存储即可重置语言、收藏与年龄确认。</li><li>使用浏览器隐私模式访问时，本地设置在会话结束后自动清除。</li></ul>
+<h2>联系</h2><p> Cookie 相关问题：{{EMAIL}}</p>` },
+      en: { title:'Cookie Notice', body:`
+<h2>What we use</h2>
+<p>The core features of this site <strong>do not use any tracking cookies</strong>. Language choice, bookmarks and age confirmation are kept in browser localStorage and are never transmitted to a server.</p>
+<h2>Optional analytics</h2>
+<p>We may enable cookie-free analytics (Cloudflare Web Analytics or Plausible). These tools set no cookies, do not track you across sites, and only provide aggregate traffic data. Where consent is required, a prompt is shown first.</p>
+<h2>Third-party cookies</h2>
+<p>We do not serve advertising cookies. Third-party websites you visit after leaving this site may set their own cookies, governed by their own policies.</p>
+<h2>How to manage</h2>
+<ul><li>Clear this site's local storage in your browser to reset language, bookmarks and age confirmation.</li><li>Private browsing mode clears these settings when the session ends.</li></ul>
+<h2>Contact</h2><p>Cookie enquiries: {{EMAIL}}</p>` }
+    },
+    dmca: {
+      zh: { title:'DMCA / 版权投诉', body:`
+<h2>提交投诉</h2>
+<p>如果你认为本站列出的某个链接侵犯了你的版权，请通过 {{EMAIL}} 提交书面通知。为便于处理，请包含以下信息：</p>
+<ul>
+<li>你的姓名、联系方式与地址；</li>
+<li>被投诉链接的完整网址及所在分类；</li>
+<li>你主张受版权保护的作品描述，以及权属证明；</li>
+<li>一份善意声明，说明你相信该使用未经授权；</li>
+<li>一份声明，说明通知内容真实且你有权代表权利人；</li>
+<li>你的电子签名。</li>
+</ul>
+<h2>处理流程</h2><p>我们在收到完整通知后会核验并在合理时间内移除或禁用相关链接，并通知提交人处理结果。</p>
+<h2>反通知</h2><p>若链接提供者认为移除有误，可提交反通知，包含同样的身份、权属与善意声明。我们在核验后可能恢复链接。</p>
+<h2>注意</h2><p>我们只提供链接目录，不托管被链接的内容。虚假投诉可能承担相应法律责任。</p>
+<h2>联系</h2><p>{{EMAIL}}</p>` },
+      en: { title:'DMCA / Copyright Complaints', body:`
+<h2>Submitting a notice</h2>
+<p>If you believe a link listed on this site infringes your copyright, send a written notice to {{EMAIL}}. Please include:</p>
+<ul>
+<li>Your name, contact details and address;</li>
+<li>The full URL of the link and the category it appears in;</li>
+<li>A description of the copyrighted work and proof of ownership;</li>
+<li>A statement that you believe the use is unauthorised;</li>
+<li>A statement that the information is accurate and you are authorised to act;</li>
+<li>Your electronic signature.</li>
+</ul>
+<h2>Process</h2><p>Once we receive a complete notice we will review it and, where appropriate, remove or disable the link within a reasonable time, then notify the submitter.</p>
+<h2>Counter-notice</h2><p>Link owners who believe a removal was mistaken may submit a counter-notice with the same identity, ownership and good-faith statements. We may restore the link after review.</p>
+<h2>Note</h2><p>We operate a link directory and do not host the linked content. False notices may carry legal liability.</p>
+<h2>Contact</h2><p>{{EMAIL}}</p>` }
+    }
+  };
+
+  var LABELS = {
+    zh: { back:'返回导航页', privacy:'隐私政策', terms:'使用条款', cookies:'Cookie 声明', dmca:'DMCA / 版权投诉', updated:'最后更新：2026-12-05', foot:'本站面向 18 周岁及以上成年人 · 使用前请阅读上述条款' },
+    en: { back:'Back to directory', privacy:'Privacy Policy', terms:'Terms of Use', cookies:'Cookie Notice', dmca:'DMCA / Copyright', updated:'Last updated: 2026-12-05', foot:'Intended for adults 18+ · Please review the policies above' }
+  };
+  function q(name) { var m = location.search.match(new RegExp('[?&]' + name + '=([^&]+)')); return m ? decodeURIComponent(m[1]) : ''; }
+  var type = DOCS[q('type')] ? q('type') : 'privacy';
+  var lang = /^en/i.test(q('lang') || navigator.language || '') ? 'en' : 'zh';
+
+  function apply() {
+    var l = LABELS[lang], doc = DOCS[type][lang];
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = doc.title + ' · 导航页';
+    document.querySelector('meta[name="description"]').setAttribute('content', doc.title + ' - 本站政策与条款说明');
+    document.getElementById('docTitle').textContent = doc.title;
+    document.getElementById('docMeta').textContent = l.updated;
+    document.getElementById('docBody').innerHTML = wrap(doc.body);
+    document.getElementById('footNote').textContent = l.foot;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-type]'), function (a) {
+      a.textContent = l[a.getAttribute('data-type')] || a.textContent;
+      a.className = a.getAttribute('data-type') === type ? 'on' : '';
+      a.href = '?type=' + a.getAttribute('data-type') + '&lang=' + lang;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (el) { el.textContent = l[el.getAttribute('data-i18n')] || el.textContent; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (a) {
+      a.className = a.getAttribute('data-lang') === lang ? 'on' : '';
+      a.href = '?type=' + type + '&lang=' + a.getAttribute('data-lang');
+    });
+    var base = (location.protocol !== 'file:' ? location.origin : '') + location.pathname;
+    var canon = document.getElementById('canonicalLink'); if (canon) canon.href = base + '?type=' + type + '&lang=' + lang;
+    ['zh', 'en'].forEach(function (code) {
+      var sel = 'link[rel="alternate"][hreflang="' + (code === 'zh' ? 'zh-CN' : code) + '"]';
+      var el = document.head.querySelector(sel);
+      if (!el) { el = document.createElement('link'); el.rel = 'alternate'; el.setAttribute('hreflang', code === 'zh' ? 'zh-CN' : code); document.head.appendChild(el); }
+      el.href = base + '?type=' + type + '&lang=' + code;
+    });
+  }
+  apply();
+})();
+</script>
+</body>
+</html>
