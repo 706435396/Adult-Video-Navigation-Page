@@ -1,6 +1,8 @@
 name = "nav-admin"
 main = "worker.js"
 compatibility_date = "2025-01-01"
+workers_dev = true
+preview_urls = true
 
 # 静态资源：仅用于后台 admin.html 与发布时的 index.html 模板
 # 前台访问已改为 CF Pages 静态站（nav-static），不再经过本 Worker
@@ -27,7 +29,11 @@ SUBMIT_API = "https://nav-admin.1716749232.workers.dev"
 [triggers]
 crons = ["0 1 * * *", "0 12 * * *"]
 
-# 后台通过 workers.dev 访问（如 https://nav-admin.1716749232.workers.dev/admin）
+# 后台自定义域（workers.dev 域从当前出口 IP 触发 Error 1027 限流，改用自有域绕过）
+[[routes]]
+pattern = "admin.72tool.com"
+custom_domain = true
+
 # cr.72tool.com 自定义域已释放，改由 CF Pages 静态站绑定。
 # 注意：以下敏感项不写入配置文件，均用 `wrangler secret put` 设置：
 # INIT_PASSWORD / TOKEN_SECRET / CF_API_TOKEN
