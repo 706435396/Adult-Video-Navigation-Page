@@ -870,14 +870,14 @@
     if (!token) { toast('请先登录'); return; }
     var opts = collectCatOptions(state, '', []);
     if (!opts.length) { toast('请先创建分类'); return; }
-    var html = '<p>每行一条：<code>网址</code> 或 <code>名称 | 网址 | 描述 | 标签</code>。最多 200 条；第一条为主分类，勾选的其它分类会同时显示这批网址。</p>'
+    var html = '<p>每行一条：<code>网址</code> 或 <code>名称 | 网址 | 描述 | 标签 | 预览图片链接</code>。图片可留空，例如 <code>名称 | 网址 | 描述 | 标签 |</code>；最多 200 条。第一条为主分类，勾选的其它分类会同时显示这批网址。</p>'
       + '<label for="bulkCat">主分类</label><select id="bulkCat">'
       + opts.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('')
       + '</select>'
       + '<label>同时显示到（多选）</label><div id="bulkCats" style="max-height:130px;overflow:auto;display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:12px">'
       + opts.map(function (o) { return '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px"><input type="checkbox" class="bk-cb" value="' + esc(o.id) + '">' + esc(o.name) + '</label>'; }).join('')
       + '</div>'
-      + '<label for="bulkText">网址列表</label><textarea id="bulkText" rows="8" placeholder="https://a.com\n名称 | https://b.com | 描述 | 标签1,标签2"></textarea>';
+      + '<label for="bulkText">网址列表</label><textarea id="bulkText" rows="8" placeholder="https://a.com\n名称 | https://b.com | 描述 | 标签1,标签2 | https://b.com/og.png"></textarea>';
     openModal('批量添加网址', html, '添加', function (vals) {
       var node = findNodeById(state, vals.bulkCat);
       if (!node) { toast('目标分类不存在'); return; }
@@ -898,10 +898,15 @@
         line = line.trim();
         if (!line || added >= 200) return;
         var parts = line.split(/\s*\|\s*/);
-        var name = '', rawUrl = '', desc = '', tags = [];
+        var name = '', rawUrl = '', desc = '', tags = [], image = '';
         if (parts.length >= 2) {
           name = parts[0].trim(); rawUrl = parts[1].trim();
-          if (parts.length >= 4) { desc = parts.slice(2, -1).join(' | ').trim(); tags = toTags(parts[parts.length - 1]); }
+          // 第 5 段为预览图片链接（可选）；旧格式 1~4 段保持兼容
+          if (parts.length >= 5) {
+            image = normalizeUrl(parts[4].trim());
+            desc = parts.slice(2, 3).join(' | ').trim();
+            tags = toTags(parts[3].trim());
+          } else if (parts.length >= 4) { desc = parts.slice(2, -1).join(' | ').trim(); tags = toTags(parts[parts.length - 1]); }
           else { desc = parts.slice(2).join(' | ').trim(); }
         } else { rawUrl = parts[0].trim(); }
         var url = normalizeUrl(rawUrl);
@@ -913,6 +918,7 @@
         if (exist) {
           var seen = {}, all = (exist.tags || []).concat(tags);
           exist.tags = all.filter(function (t) { var k = t.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 12);
+          if (image && !exist.image) exist.image = image;  // 合并时补齐先前缺失的预览图
           merged++;
           return;
         }
@@ -920,7 +926,7 @@
         var bkCats = [vals.bulkCat];
         var bkBox = $('modalBody').querySelector('#bulkCats');
         if (bkBox) Array.prototype.forEach.call(bkBox.querySelectorAll('input.bk-cb:checked'), function (cb) { if (bkCats.indexOf(cb.value) === -1) bkCats.push(cb.value); });
-        var link = { id: uid('l'), name: name.slice(0, 40), url: url, desc: desc.slice(0, 60), tags: tags, i18n: {}, cats: bkCats };
+        var link = { id: uid('l'), name: name.slice(0, 40), url: url, desc: desc.slice(0, 60), tags: tags, image: image, i18n: {}, cats: bkCats };
         node.links.push(link); byUrl[url] = link; added++;
       });
       if (!added && !merged) { toast('没有有效的网址' + (skipped ? '（跳过 ' + skipped + ' 条）' : '')); return; }
