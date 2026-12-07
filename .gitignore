@@ -8,6 +8,18 @@ _wp_test.html
 _ext_test.html
 _wptest/
 
+# 本地预览目录与临时调试脚本（文件保留在本地，仅不入库）
+/_preview/
+/_chrome_preview/
+/_tmp_*
+
+# 调试截图与性能数据（限定根目录，不影响 assets/ 等资源目录）
+/cat-detail-*.png
+/i18n-*.png
+/mobile-*.png
+/multi-*.png
+/data/navdata-perf.json
+
 # 本地构建产物（CI 中重新生成）
 _site/
 
