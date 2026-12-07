@@ -6,6 +6,7 @@
 <title>FAQ - My Navigation Page</title>
 <meta name="description" content="Frequently asked questions about My Navigation Page.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
 <link rel="canonical" href="https://cr.72tool.com/faq.html">
 <style>
   :root { --bg:#f5f7fb; --surface:#fff; --border:#e7ebf2; --text:#172033; --muted:#6b7688; --accent:#4f6ef7; --accent-soft:#eef2ff; --radius:14px; --shadow:0 10px 28px rgba(28,45,90,.06); }
@@ -81,23 +82,12 @@
 .page { max-width: 900px; }</style>
 </head>
 <body>
-<nav class="site-nav"><div class="nav-inner">
-  <a class="brand" href="/"><span class="brand-mark">N</span><span data-i18n="navHome">首页</span></a>
-  <div class="nav-links">
-    <a href="/blog.html" data-i18n="navBlog">博客</a>
-    <a href="/about.html" data-i18n="navAbout">关于</a>
-    <a href="/faq.html" class="on" data-i18n="navFaq">常见问题</a>
-    <a href="/policy?type=privacy">Privacy</a>
-  </div>
-  <span class="nav-lang"><select id="langSel" aria-label="Language">
-    <option value="zh">简体中文</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option>
-  </select></span>
-</div></nav>
+<div data-site-header="faq"></div>
 <main class="page">
   <div class="page-head"><h1 data-i18n="navFaq">常见问题</h1><p data-lang-zh="关于收藏、投稿、语言与隐私的几个常见问题。" data-lang-en="Common questions about bookmarks, submissions, languages and privacy.">关于收藏、投稿、语言与隐私的几个常见问题。</p></div>
-  <details class="faq-item"><summary data-lang-zh="这是免费的吗？" data-lang-en="Is it free?">这是免费的吗？</summary><p data-lang-zh="是的，导航页和博客都可以免费使用，不需要注册账号。" data-lang-en="Yes. The directory and blog are free to use and no account is required.">是的，导航页和博客都可以免费使用，不需要注册账号。</p></details><details class="faq-item"><summary data-lang-zh="如何收藏一个网址？" data-lang-en="How do I bookmark a link?">如何收藏一个网址？</summary><p data-lang-zh="点页面右上角的「收藏本页」可以把导航页加入浏览器书签；每个网站详情页也提供复制网址按钮。" data-lang-en="Use “Bookmark this page” at the top, or copy a specific URL from a link detail page.">点页面右上角的「收藏本页」可以把导航页加入浏览器书签；每个网站详情页也提供复制网址按钮。</p></details><details class="faq-item"><summary data-lang-zh="可以提交新网址吗？" data-lang-en="Can I submit a link?">可以提交新网址吗？</summary><p data-lang-zh="可以。在后台开启投稿模式后，访客提交的新网址会进入审核队列，通过后才公开。" data-lang-en="Yes. When submission mode is enabled, visitor submissions enter a review queue before going live.">可以。在后台开启投稿模式后，访客提交的新网址会进入审核队列，通过后才公开。</p></details><details class="faq-item"><summary data-lang-zh="我的数据会上传吗？" data-lang-en="Is my data uploaded?">我的数据会上传吗？</summary><p data-lang-zh="不会。收藏、语言偏好与年龄确认状态只保存在你的浏览器本地存储里。" data-lang-en="No. Bookmarks, language preference and age confirmation stay in your browser’s local storage.">不会。收藏、语言偏好与年龄确认状态只保存在你的浏览器本地存储里。</p></details><details class="faq-item"><summary data-lang-zh="为什么有年龄验证？" data-lang-en="Why the age check?">为什么有年龄验证？</summary><p data-lang-zh="本站面向成年读者，部分分类含成人内容，首次访问需要确认已年满 18 周岁。" data-lang-en="The site is for adults and some categories contain mature content, so a one-time 18+ confirmation is required.">本站面向成年读者，部分分类含成人内容，首次访问需要确认已年满 18 周岁。</p></details><details class="faq-item"><summary data-lang-zh="怎么切换语言？" data-lang-en="How do I change language?">怎么切换语言？</summary><p data-lang-zh="页面右上角的下拉框可以切换五种语言，选择会被记住。也可以通过网址里的 lang 参数指定。" data-lang-en="Use the language selector at the top right. Your choice is remembered, and a lang URL parameter also works.">页面右上角的下拉框可以切换五种语言，选择会被记住。也可以通过网址里的 lang 参数指定。</p></details><details class="faq-item"><summary data-lang-zh="网址打不开怎么办？" data-lang-en="What if a link is broken?">网址打不开怎么办？</summary><p data-lang-zh="第三方网站可能改址或下线。你可以在后台编辑该网址，或通过投稿渠道提交更新。" data-lang-en="Third-party sites may move or close. You can edit the entry in the admin panel or submit an update.">第三方网站可能改址或下线。你可以在后台编辑该网址，或通过投稿渠道提交更新。</p></details><details class="faq-item"><summary data-lang-zh="如何联系我们？" data-lang-en="How can I contact you?">如何联系我们？</summary><p data-lang-zh="法律页面列出了投诉与联系邮箱，也可以在博客文章下方找到站点信息。" data-lang-en="The legal pages list the contact and complaint email address.">法律页面列出了投诉与联系邮箱，也可以在博客文章下方找到站点信息。</p></details>
+  <details class="faq-item"><summary data-lang-zh="这是免费的吗？" data-lang-en="Is it free?">这是免费的吗？</summary><p data-lang-zh="是的，导航页和博客都可以免费使用，不需要注册账号。" data-lang-en="Yes. The directory and blog are free to use and no account is required.">是的，导航页和博客都可以免费使用，不需要注册账号。</p></details><details class="faq-item"><summary data-lang-zh="如何收藏一个网址？" data-lang-en="How do I bookmark a link?">如何收藏一个网址？</summary><p data-lang-zh="点页面右上角的「收藏本页」可以把导航页加入浏览器书签，下次打开更方便。" data-lang-en="Use “Bookmark this page” at the top to save the directory in your browser for next time.">点页面右上角的「收藏本页」可以把导航页加入浏览器书签，下次打开更方便。</p></details><details class="faq-item"><summary data-lang-zh="可以提交新网址吗？" data-lang-en="Can I submit a link?">可以提交新网址吗？</summary><p data-lang-zh="可以。在后台开启投稿模式后，访客提交的新网址会进入审核队列，通过后才公开。" data-lang-en="Yes. When submission mode is enabled, visitor submissions enter a review queue before going live.">可以。在后台开启投稿模式后，访客提交的新网址会进入审核队列，通过后才公开。</p></details><details class="faq-item"><summary data-lang-zh="我的数据会上传吗？" data-lang-en="Is my data uploaded?">我的数据会上传吗？</summary><p data-lang-zh="不会。收藏、语言偏好与年龄确认状态只保存在你的浏览器本地存储里。" data-lang-en="No. Bookmarks, language preference and age confirmation stay in your browser’s local storage.">不会。收藏、语言偏好与年龄确认状态只保存在你的浏览器本地存储里。</p></details><details class="faq-item"><summary data-lang-zh="为什么有年龄验证？" data-lang-en="Why the age check?">为什么有年龄验证？</summary><p data-lang-zh="本站面向成年读者，部分分类含成人内容，首次访问需要确认已年满 18 周岁。" data-lang-en="The site is for adults and some categories contain mature content, so a one-time 18+ confirmation is required.">本站面向成年读者，部分分类含成人内容，首次访问需要确认已年满 18 周岁。</p></details><details class="faq-item"><summary data-lang-zh="怎么切换语言？" data-lang-en="How do I change language?">怎么切换语言？</summary><p data-lang-zh="页面右上角的下拉框可以切换五种语言，选择会被记住。也可以通过网址里的 lang 参数指定。" data-lang-en="Use the language selector at the top right. Your choice is remembered, and a lang URL parameter also works.">页面右上角的下拉框可以切换五种语言，选择会被记住。也可以通过网址里的 lang 参数指定。</p></details><details class="faq-item"><summary data-lang-zh="网址打不开怎么办？" data-lang-en="What if a link is broken?">网址打不开怎么办？</summary><p data-lang-zh="第三方网站可能改址或下线。你可以在后台编辑该网址，或通过投稿渠道提交更新。" data-lang-en="Third-party sites may move or close. You can edit the entry in the admin panel or submit an update.">第三方网站可能改址或下线。你可以在后台编辑该网址，或通过投稿渠道提交更新。</p></details><details class="faq-item"><summary data-lang-zh="如何联系我们？" data-lang-en="How can I contact you?">如何联系我们？</summary><p data-lang-zh="法律页面列出了投诉与联系邮箱，也可以在博客文章下方找到站点信息。" data-lang-en="The legal pages list the contact and complaint email address.">法律页面列出了投诉与联系邮箱，也可以在博客文章下方找到站点信息。</p></details>
 </main>
-<footer class="site-foot"><span data-i18n="foot">© 2026 我的导航页</span> · <a href="/">Home</a> <a href="/faq.html">FAQ</a> <a href="/policy?type=privacy">Privacy</a></footer>
+<div data-site-footer></div>
 <script>
 (function () {
   'use strict';
@@ -158,5 +148,6 @@ window.renderPage = function () {
 };
 
 </script>
+<script src="/assets/site.js"></script>
 </body>
 </html>

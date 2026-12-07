@@ -23,6 +23,16 @@ CF_PAGES_PROJECT = "nav-static"
 SITE_BASE = "https://cr.72tool.com"
 SUBMIT_API = "https://nav-admin.1716749232.workers.dev"
 
+# 定时引流推送：北京时间 09:00 与 20:00（UTC 01:00 / 12:00），每天各推 1 条
+[triggers]
+crons = ["0 1 * * *", "0 12 * * *"]
+
 # 后台通过 workers.dev 访问（如 https://nav-admin.1716749232.workers.dev/admin）
 # cr.72tool.com 自定义域已释放，改由 CF Pages 静态站绑定。
-# 注意：INIT_PASSWORD / TOKEN_SECRET / CF_API_TOKEN 不写入配置文件。
+# 注意：以下敏感项不写入配置文件，均用 `wrangler secret put` 设置：
+# INIT_PASSWORD / TOKEN_SECRET / CF_API_TOKEN
+# TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID
+# X_CONSUMER_KEY / X_CONSUMER_SECRET / X_ACCESS_TOKEN / X_ACCESS_TOKEN_SECRET
+# BLUESKY_IDENTIFIER / BLUESKY_APP_PASSWORD
+# MASTODON_INSTANCE / MASTODON_TOKEN
+# 可选 vars：BLUESKY_SERVICE / MASTODON_VISIBILITY / MASTODON_SPOILER_TEXT

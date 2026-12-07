@@ -18,7 +18,7 @@ import { blake3Hash } from './blake3-js.js';
 const LANGS = ['zh', 'en', 'es', 'fr', 'de'];
 const POLICY_TYPES = ['privacy', 'terms', 'cookies', 'dmca'];
 const POLICY_LANGS = ['zh', 'en'];
-const EXTRA_ASSETS = ['policy.html', 'blog.html', 'post.html', 'about.html', 'faq.html', 'favicon.svg', 'apple-touch-icon.png'];
+const EXTRA_ASSETS = ['policy.html', 'blog.html', 'post.html', 'about.html', 'faq.html', 'favicon.svg', 'apple-touch-icon.png', 'assets/site.css', 'assets/site.js'];
 const POST_SLUGS = ['nav-guide', 'bookmark-tips', 'ai-tools', 'privacy-habits'];
 
 function enc(s) { return new TextEncoder().encode(s); }

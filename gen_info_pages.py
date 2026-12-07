@@ -10,22 +10,11 @@ end = blog.index('})();', start) + len('})();')
 common_js = blog[start:end]
 
 def nav_html(active):
-    def on(k):
-        return ' class="on"' if k == active else ''
-    return """<nav class="site-nav"><div class="nav-inner">
-  <a class="brand" href="/"><span class="brand-mark">N</span><span data-i18n="navHome">首页</span></a>
-  <div class="nav-links">
-    <a href="/blog.html"%s data-i18n="navBlog">博客</a>
-    <a href="/about.html"%s data-i18n="navAbout">关于</a>
-    <a href="/faq.html"%s data-i18n="navFaq">常见问题</a>
-    <a href="/policy?type=privacy">Privacy</a>
-  </div>
-  <span class="nav-lang"><select id="langSel" aria-label="Language">
-    <option value="zh">简体中文</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option>
-  </select></span>
-</div></nav>""" % (on('blog'), on('about'), on('faq'))
+    # 公共 Header 挂载点：由 assets/site.js 统一渲染
+    return '<div data-site-header="' + active + '"></div>'
 
-foot = """<footer class="site-foot"><span data-i18n="foot">© 2026 我的导航页</span> · <a href="/">Home</a> <a href="/faq.html">FAQ</a> <a href="/policy?type=privacy">Privacy</a></footer>"""
+foot = '<div data-site-footer></div>'  # 公共 Footer 挂载点
+_OLD_FOOT = """<footer class="site-foot"><span data-i18n="foot">© 2026 我的导航页</span> · <a href="/">Home</a> <a href="/faq.html">FAQ</a> <a href="/policy?type=privacy">Privacy</a></footer>"""
 
 SECTIONS = [
     ('🧭', 'linear-gradient(135deg,#5b7cff,#7b5cf0)',
@@ -53,8 +42,8 @@ sec_html = ''.join(
 FAQS = [
     ('这是免费的吗？', '是的，导航页和博客都可以免费使用，不需要注册账号。',
      'Is it free?', 'Yes. The directory and blog are free to use and no account is required.'),
-    ('如何收藏一个网址？', '点页面右上角的「收藏本页」可以把导航页加入浏览器书签；每个网站详情页也提供复制网址按钮。',
-     'How do I bookmark a link?', 'Use “Bookmark this page” at the top, or copy a specific URL from a link detail page.'),
+    ('如何收藏一个网址？', '点页面右上角的「收藏本页」可以把导航页加入浏览器书签，下次打开更方便。',
+     'How do I bookmark a link?', 'Use “Bookmark this page” at the top to save the directory in your browser for next time.'),
     ('可以提交新网址吗？', '可以。在后台开启投稿模式后，访客提交的新网址会进入审核队列，通过后才公开。',
      'Can I submit a link?', 'Yes. When submission mode is enabled, visitor submissions enter a review queue before going live.'),
     ('我的数据会上传吗？', '不会。收藏、语言偏好与年龄确认状态只保存在你的浏览器本地存储里。',
@@ -95,6 +84,7 @@ about_html = """<!DOCTYPE html>
 <title>About - My Navigation Page</title>
 <meta name="description" content="About My Navigation Page: categories, search, five languages and privacy.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
 <link rel="canonical" href="https://cr.72tool.com/about.html">
 <style>%s</style>
 </head>
@@ -109,6 +99,7 @@ about_html = """<!DOCTYPE html>
 %s
 %s
 </script>
+<script src="/assets/site.js"></script>
 </body>
 </html>
 """ % (css, nav_html('about'), sec_html, foot, common_js, LANG_JS)
@@ -122,6 +113,7 @@ faq_html = """<!DOCTYPE html>
 <title>FAQ - My Navigation Page</title>
 <meta name="description" content="Frequently asked questions about My Navigation Page.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
 <link rel="canonical" href="https://cr.72tool.com/faq.html">
 <style>%s\n%s</style>
 </head>
@@ -136,6 +128,7 @@ faq_html = """<!DOCTYPE html>
 %s
 %s
 </script>
+<script src="/assets/site.js"></script>
 </body>
 </html>
 """ % (css, faq_extra, nav_html('faq'), faq_html, foot, common_js, LANG_JS)

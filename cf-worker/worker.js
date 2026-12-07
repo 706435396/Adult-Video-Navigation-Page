@@ -21,6 +21,7 @@
  */
 import initData from './init-data.json';
 import { publishStatic } from './publish.js';
+import { runPush, buildPreview, channelStatus } from './push.js';
 
 const KV_AUTH = 'auth';       // {salt, hash, pv}
 const KV_DATA = 'navdata';    // 分类数组
@@ -337,12 +338,47 @@ function htmlPage(text) {
 }
 
 export default {
+  // Cron Trigger：每天定时随机推送网址到 Telegram / X / Bluesky / Mastodon（crons 见 wrangler.prod.toml）
+  async scheduled(controller, env, ctx) {
+    try {
+      var result = await runPush(env, { count: 1 });
+      console.log('[push] scheduled result:', JSON.stringify(result));
+    } catch (err) {
+      console.error('[push] scheduled error:', err && err.message ? err.message : String(err));
+    }
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     try {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+
+      // 定时推送：配置状态（公开，仅显示是否已配置，不泄露凭证）
+      if (request.method === 'GET' && (path === '/api/push/status' || path === '/api/push/channels')) {
+        var channels = channelStatus(env);
+        return json(Object.assign({
+          ok: true,
+          cron: '每天 09:00 / 20:00（北京时间）',
+          dedupeDays: 30
+        }, channels));
+      }
+      // 定时推送：预览下次会推什么（公开，只算文案不发请求）
+      if (request.method === 'GET' && path === '/api/push/preview') {
+        const count = Math.max(1, Math.min(2, Number(url.searchParams.get('count')) || 1));
+        const data = await getData(env);
+        return json({ ok: true, preview: buildPreview(data, [], { count: count, siteBase: env.SITE_BASE }) });
+      }
+      // 定时推送：手动立即推送一次（需登录）
+      if (request.method === 'POST' && path === '/api/push/run') {
+        const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+        const auth = await getAuth(env);
+        if (!(await verifyToken(env, auth, token))) return json({ ok: false, error: '未登录' }, 401);
+        const body = await request.json().catch(() => ({}));
+        const count = Math.max(1, Math.min(2, Number(body.count) || 1));
+        const result = await runPush(env, { count: count });
+        return json(result, result.ok ? 200 : 502);
       }
       // 纯后台模式：本 Worker 只服务后台管理，前台静态站由 CF Pages 承载（不计 Worker 请求配额）
       if (request.method === 'GET' && (path === '/admin')) {

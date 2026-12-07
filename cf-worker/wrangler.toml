@@ -12,6 +12,15 @@ binding = "ASSETS"
 binding = "NAV_DATA"
 id = "d48f4632dcf74b57821c1f42c4cef216"
 
-# 注意：INIT_PASSWORD（初始管理员密码）与 TOKEN_SECRET（token 签名密钥）
-# 通过 `wrangler secret put` 设置，不写入此文件、不提交、不落盘到配置。
+# 定时引流推送：北京时间 09:00 与 20:00（UTC 01:00 / 12:00），每天各推 1 条
+[triggers]
+crons = ["0 1 * * *", "0 12 * * *"]
+
+# 非敏感变量
+[vars]
+SITE_BASE = "https://cr.72tool.com"
+
+# 注意：INIT_PASSWORD / TOKEN_SECRET / TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID /
+# X_CONSUMER_KEY / X_CONSUMER_SECRET / X_ACCESS_TOKEN / X_ACCESS_TOKEN_SECRET
+# 均通过 `wrangler secret put` 设置，不写入此文件、不提交、不落盘到配置。
 # 本地开发时用 .dev.vars（已加入 .gitignore）。

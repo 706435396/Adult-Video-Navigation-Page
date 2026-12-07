@@ -35,10 +35,11 @@ PLAUSIBLE_DOMAIN = os.environ.get("PLAUSIBLE_DOMAIN", "").strip()
 LANGS = ["zh", "en", "es", "fr", "de"]
 POLICY_TYPES = ["privacy", "terms", "cookies", "dmca"]
 POLICY_LANGS = ["zh", "en"]
-EXTRA_ASSETS = ["policy.html", "blog.html", "post.html", "about.html", "faq.html", "favicon.svg", "apple-touch-icon.png"]
+EXTRA_ASSETS = ["policy.html", "blog.html", "post.html", "about.html", "faq.html", "favicon.svg", "apple-touch-icon.png", "assets/site.css", "assets/site.js"]
 POST_SLUGS = ["nav-guide", "bookmark-tips", "ai-tools", "privacy-habits"]
 PAGE_SIZE = 30     # 分类页每页网址数
 PREVIEW = 12       # 首页每个分类预置的网址数
+HOME_MODULE_SIZE = 8   # 首页「最新收录 / 热门排行榜」展示条数
 
 
 # ---------- 通用 ----------
@@ -105,6 +106,75 @@ def skeleton(data):
     return out
 
 
+def collect_links(data):
+    """去重收集全部网址（保持源顺序），供首页模块使用。"""
+    out, seen = [], set()
+    def walk(nodes):
+        for n in nodes:
+            for l in n.get("links", []):
+                lid = l.get("id")
+                if lid and lid not in seen:
+                    seen.add(lid)
+                    out.append({"link": l, "catId": n.get("id", "")})
+            walk(n.get("children", []))
+    walk(data)
+    return out
+
+
+def link_stamp(l):
+    """网址的收录时间字段（可选）；没有则按数据顺序倒序视为最新。"""
+    for key in ("createdAt", "created_at", "addedAt", "added_at", "date", "time"):
+        v = l.get(key)
+        if v:
+            return str(v)
+    return ""
+
+
+def link_hot(l):
+    """可选的热度字段；没有则按跨分类覆盖 + 标签数排序。"""
+    for key in ("clicks", "visits", "views", "hits", "rank", "popularity", "score"):
+        v = l.get(key)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return float(v)
+    return None
+
+
+def home_module_items(data):
+    """首页「最新收录 / 热门排行榜」数据，只写入 manifest，不增加首屏下载量。"""
+    all_links = collect_links(data)
+    dated = [x for x in all_links if link_stamp(x["link"])]
+    if dated:
+        dated.sort(key=lambda x: link_stamp(x["link"]), reverse=True)
+        latest = dated + [x for x in all_links if not link_stamp(x["link"])]
+    else:
+        latest = all_links[::-1]
+
+    cat_sizes = {}
+    for x in all_links:
+        cat_sizes[x["catId"]] = cat_sizes.get(x["catId"], 0) + 1
+
+    def coverage(x):
+        l = x["link"]
+        # 无热度字段时：跨分类覆盖 > 标签数 > 所在分类规模（常用分类权重更高）
+        return (len(l.get("cats") or []), len(l.get("tags") or []), cat_sizes.get(x["catId"], 0))
+
+    if any(link_hot(x["link"]) is not None for x in all_links):
+        ranked = sorted(all_links, key=lambda x: (
+            link_hot(x["link"]) is not None, link_hot(x["link"]) or 0.0, coverage(x)
+        ), reverse=True)
+    else:
+        ranked = sorted(all_links, key=coverage, reverse=True)
+
+    def pack(items):
+        out = []
+        for x in items[:HOME_MODULE_SIZE]:
+            item = dict(x["link"])
+            item["_catId"] = x["catId"]
+            out.append(item)
+        return out
+    return pack(latest), pack(ranked)
+
+
 def build_shards(data, site_dir):
     """输出 manifest + 分类分页分片 + 单站详情分片，返回 manifest 与分片基路径。"""
     payload = json.dumps(data, ensure_ascii=False, sort_keys=True)
@@ -122,8 +192,6 @@ def build_shards(data, site_dir):
             cat_id = n.get("id", "")
             links = aggregate_for_cat(data, cat_id)
             nm = n.get("name", "")
-            if nm:
-                hot_freq[nm] = hot_freq.get(nm, 0) + 1
             for l in links:
                 for t in (l.get("tags") or []):
                     t = str(t).strip()
@@ -165,6 +233,7 @@ def build_shards(data, site_dir):
     write_sites(data)
 
     hot = sorted(hot_freq.items(), key=lambda kv: (-kv[1], kv[0]))[:12]
+    latest, ranking = home_module_items(data)
     manifest = {
         "v": 1,
         "base": base,
@@ -173,6 +242,8 @@ def build_shards(data, site_dir):
         "pageSize": PAGE_SIZE,
         "preview": PREVIEW,
         "hotTags": [k for k, _ in hot],
+        "latest": latest,
+        "ranking": ranking,
         "cats": cats,
     }
     os.makedirs(os.path.join(site_dir, "data"), exist_ok=True)
@@ -341,7 +412,9 @@ def main():
     for name in EXTRA_ASSETS:
         src = os.path.join(BASE, name)
         if os.path.isfile(src):
-            shutil.copyfile(src, os.path.join(SITE_DIR, name))
+            dst = os.path.join(SITE_DIR, name)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
         else:
             print("WARN: 缺少资产 %s" % name, file=sys.stderr)
     if os.path.isfile(CNAME_FILE):
