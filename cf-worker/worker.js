@@ -33,6 +33,8 @@ const COMMENT_MAX = 100;          // 每个站点最多保留评论数
 const TOKEN_TTL = 7 * 24 * 3600 * 1000; // token 7 天有效
 const SUB_DAILY_LIMIT = 8;    // 每 IP 每日最多投稿条数
 const SUB_MAX_ITEMS = 200;    // 单次投稿最多网址数
+const PUSH_RUN_LIMIT = 5;     // /api/push/run 每窗口最多手动触发次数（宽松，防误触连发）
+const PUSH_RUN_WINDOW = 60 * 1000; // 限流窗口：60 秒
 
 // ---------- Web Crypto 工具 ----------
 function enc(s) { return new TextEncoder().encode(s); }
@@ -375,6 +377,22 @@ export default {
         const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
         const auth = await getAuth(env);
         if (!(await verifyToken(env, auth, token))) return json({ ok: false, error: '未登录' }, 401);
+        // 宽松限流：60 秒内最多 5 次，只防误触连发，不影响正常手动测试。
+        // 用 KV 存最近时间戳，滑动窗口计算剩余等待秒数。
+        var now = Date.now();
+        var runLog = [];
+        try {
+          var rawLog = await env.NAV_DATA.get('push:runlog');
+          if (rawLog) runLog = JSON.parse(rawLog);
+        } catch (e) { runLog = []; }
+        if (!Array.isArray(runLog)) runLog = [];
+        runLog = runLog.filter(function (ts) { return now - ts < PUSH_RUN_WINDOW; });
+        if (runLog.length >= PUSH_RUN_LIMIT) {
+          var retryAfter = Math.max(1, Math.ceil((runLog[0] + PUSH_RUN_WINDOW - now) / 1000));
+          return json({ ok: false, error: '手动推送太频繁，请 ' + retryAfter + ' 秒后再试', retryAfter: retryAfter }, 429);
+        }
+        runLog.push(now);
+        await env.NAV_DATA.put('push:runlog', JSON.stringify(runLog));
         const body = await request.json().catch(() => ({}));
         const count = Math.max(1, Math.min(2, Number(body.count) || 1));
         const result = await runPush(env, { count: count });
