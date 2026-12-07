@@ -14,15 +14,13 @@
     { code: 'de', label: 'Deutsch' }
   ];
 
+  // 只保留实际存在的页面：原先的全部/最新/热门/提交页并不存在，
+  // Pages 会回退到首页，既造成死链也产生重复内容。
   var NAV_ITEMS = [
     { key: 'navHome', href: '/', match: 'home' },
-    { key: 'navAll', href: '/all.html', match: 'all' },
-    { key: 'navLatest', href: '/latest.html', match: 'latest' },
-    { key: 'navTop', href: '/top.html', match: 'top' },
-    { key: 'navBlog', href: '/blog.html', match: 'blog' },
-    { key: 'navAbout', href: '/about.html', match: 'about' },
-    { key: 'navFaq', href: '/faq.html', match: 'faq' },
-    { key: 'navSubmit', href: '/submit.html', match: 'submit' }
+    { key: 'navBlog', href: '/blog', match: 'blog' },
+    { key: 'navAbout', href: '/about', match: 'about' },
+    { key: 'navFaq', href: '/faq', match: 'faq' }
   ];
 
   var WORDS = {
@@ -89,8 +87,8 @@
     var lang = currentLang();
     var y = new Date().getFullYear();
     var cols = [
-      { title: t('colDir', lang), links: [['navAll', '/all.html'], ['navLatest', '/latest.html'], ['navTop', '/top.html']] },
-      { title: t('colContent', lang), links: [['navBlog', '/blog.html'], ['navAbout', '/about.html'], ['navFaq', '/faq.html']] },
+      { title: t('colDir', lang), links: [['navHome', '/'], ['navBlog', '/blog'], ['navFaq', '/faq']] },
+      { title: t('colContent', lang), links: [['navBlog', '/blog'], ['navAbout', '/about'], ['navFaq', '/faq']] },
       { title: t('colLegal', lang), links: [['navPrivacy', '/policy?type=privacy'], ['navTerms', '/policy?type=terms'], ['navDmca', '/policy?type=dmca']] }
     ];
     var brand = siteName || t('foot', lang);
@@ -106,8 +104,8 @@
       '<span>' + esc(t('tagline', lang)) + '</span>' +
       '<span>© ' + y + '</span></div>' + html + '</div>' +
       '<div class="ui-footer-bottom"><span>© ' + y + ' ' + esc(brand) + '</span>' +
-      '<span><a href="/submit.html">' + esc(t('navSubmit', lang)) + '</a> · ' +
-      '<a href="/policy?type=privacy">' + esc(t('navPrivacy', lang)) + '</a></span>' +
+      '<span><a href="/policy?type=privacy">' + esc(t('navPrivacy', lang)) + '</a> · ' +
+      '<a href="/faq">' + esc(t('navFaq', lang)) + '</a></span>' +
       '</div></div></footer>';
   }
 

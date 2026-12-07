@@ -251,18 +251,75 @@ def build_shards(data, site_dir):
     return manifest, build_id
 
 
-HEADERS = """# manifest 短缓存（构建后 5 分钟内生效）；分片内容按 hash 命名，可永久缓存
+HEADERS = """# 缓存规则：路径之间不重叠，避免 Cloudflare 把多条 Cache-Control 拼接成冲突值。
+# CDN-Cache-Control 单独控制边缘缓存，让 HTML / manifest 也真正命中边缘。
+
+# hash 命名的静态分片：内容永不变化，浏览器与边缘都长缓存
+/data/b*/cat/*
+  Cache-Control: public, max-age=31536000, immutable
+  CDN-Cache-Control: public, max-age=31536000
+
+/data/b*/site/*
+  Cache-Control: public, max-age=31536000, immutable
+  CDN-Cache-Control: public, max-age=31536000
+
+# manifest 会被重新构建覆盖，只能短缓存
 /data/manifest.json
   Cache-Control: public, max-age=300
+  CDN-Cache-Control: public, max-age=300
 
-/data/*
-  Cache-Control: public, max-age=31536000, immutable
+# 首页：根路径与 index.html 分别声明（/index.html 规则不会匹配 /）
+/
+  Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
 
 /index.html
   Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
 
-/*
+# 其余静态 HTML（.html 会被 Pages 308 到无扩展名路径，重定向本身也可缓存）
+/*.html
+  Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
+
+# Pages pretty URL 的实际内容页：/xxx.html -> /xxx，缓存规则必须命中 /xxx
+/blog
+  Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
+
+/about
+  Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
+
+/faq
+  Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
+
+/post
+  Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
+
+/policy
+  Cache-Control: public, max-age=600
+  CDN-Cache-Control: public, max-age=600
+
+# 资源与站点地图
+/assets/*
   Cache-Control: public, max-age=3600
+  CDN-Cache-Control: public, max-age=3600
+
+/sitemap*.xml
+  Cache-Control: public, max-age=3600
+  CDN-Cache-Control: public, max-age=3600
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+  CDN-Cache-Control: public, max-age=3600
+
+# 兜底只加安全头，不再设置 Cache-Control
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
 """
 
 
