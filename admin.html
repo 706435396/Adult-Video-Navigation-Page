@@ -133,6 +133,7 @@
     <div class="toolbar">
       <div class="row">
         <button class="btn btn-primary btn-sm" id="addCatBtn">＋ 新建一级分类</button>
+        <button class="btn btn-sm" id="batchCatBtn" title="每行一个分类名，用缩进或 / 表示层级，一次建多个分类">📁 批量导入分类</button>
         <button class="btn btn-sm" id="fillI18nBtn" title="扫描所有分类和网址，只补缺失的译文，保留手工填写的内容">🌐 一键补齐多语言</button>
         <button class="btn btn-sm" id="bulkAddBtn" title="每行一条，按分类批量添加网址">⚡ 批量添加网址</button>
         <button class="btn btn-sm" id="importBtn" title="粘贴或选择 JSON 文件导入，导入后自动补齐多语言">导入 JSON</button>
@@ -751,6 +752,57 @@
         state.push(cat); markDirty(); render();
         toast('已新建分类「' + n + '」，改好后点「保存全部更改」');
         autoTranslate(cat, false);
+      });
+  });
+
+  // 批量导入分类：每行一个分类名，缩进（每2空格/1Tab=一级）或 / > 表示层级；追加到现有分类，同名合并
+  $('batchCatBtn').addEventListener('click', function () {
+    if (!token) { toast('请先登录'); return; }
+    openModal('批量导入分类',
+      '<p>每行一个分类名，一次建多个分类。层级写法（可混用）：</p>' +
+      '<pre style="background:#f6f7f9;border:1px solid #e5e7eb;border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.5;white-space:pre-wrap;margin:8px 0">影视\n  电影\n    动作片\n动漫 / 番剧</pre>' +
+      '<p style="color:#6b7280;font-size:12px;margin:0 0 10px">缩进 2 个空格（或 1 个 Tab）= 下一级子分类；一行里用 <code>/</code> 也可表示层级。同名分类会合并并保留原有网址，不会删除现有内容。导入后自动补齐多语言，确认无误再点「保存全部更改」。</p>' +
+      '<label for="batchCatText">分类列表（每行一个，最多 300 行）</label>' +
+      '<textarea id="batchCatText" rows="10" placeholder="影视\n  电影\n    动作片\n动漫 / 番剧"></textarea>',
+      '导入', function (vals) {
+        var raw = String(vals.batchCatText || '');
+        var lines = raw.split(/\r?\n/);
+        if (lines.filter(function (l) { return l.trim(); }).length > 300) { toast('超过 300 行，请分批导入'); return; }
+        var levelStack = [], created = 0, merged = 0;
+        function ensureNode(arr, name) {
+          var key = String(name || '').trim().slice(0, 40);
+          if (!key) return null;
+          for (var i = 0; i < arr.length; i++) {
+            if (String(arr[i].name || '').trim() === key) { merged++; return arr[i]; }
+          }
+          var node = { id: uid('c'), name: key, links: [], children: [] };
+          arr.push(node); created++;
+          return node;
+        }
+        lines.forEach(function (line) {
+          if (!line.trim()) return;
+          var indent = line.match(/^[\t ]*/)[0];
+          var level = 0, i;
+          for (i = 0; i < indent.length; i++) if (indent.charAt(i) === '\t') level += 1;
+          level += Math.floor(indent.replace(/\t/g, '').length / 2);
+          var segs = line.trim().split(/\s*[\/>]\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+          if (!segs.length) return;
+          var parent = null;
+          for (var lv = level - 1; lv >= 0; lv--) { if (levelStack[lv]) { parent = levelStack[lv]; break; } }
+          var arr = parent ? parent.children : state;
+          var node = null;
+          segs.forEach(function (seg) {
+            var base = node ? node.children : arr;
+            node = ensureNode(base, seg);
+          });
+          if (!node) return;
+          levelStack[level + segs.length - 1] = node;
+          levelStack.length = level + segs.length;
+        });
+        if (!created && !merged) { toast('没有可导入的分类'); return; }
+        markDirty(); render();
+        toast('导入完成：新增 ' + created + ' 个分类' + (merged ? '，合并同名 ' + merged + ' 个' : '') + '，正在补齐多语言');
+        runBatch(collectTargets());
       });
   });
 
