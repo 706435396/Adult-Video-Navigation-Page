@@ -1,26 +1,39 @@
 name = "nav-admin"
 main = "worker.js"
 compatibility_date = "2025-01-01"
+workers_dev = true
+preview_urls = true
 
 # 静态资源：前台 index.html / 后台 admin.html（/admin 路径由 worker.js 映射）
 [assets]
 directory = "./public"
 binding = "ASSETS"
 
-# KV：网址数据 + 鉴权配置
+# KV：网址数据 + 鉴权配置（旧账户 d48f；数据已从新账户 7bdb 完整迁移）
 [[kv_namespaces]]
 binding = "NAV_DATA"
 id = "d48f4632dcf74b57821c1f42c4cef216"
 
+# Workers AI：后台新增分类/网址时自动翻译五语名称（无需额外 API key）
+[ai]
+binding = "AI"
+
 # 定时引流推送：北京时间 09:00 与 20:00（UTC 01:00 / 12:00），每天各推 1 条
-[triggers]
-crons = ["0 1 * * *", "0 12 * * *"]
+# 注意：旧账户免费版 cron 上限 5 个已被其他 Worker 占满，本 Worker 无法挂 cron；
+# 定时任务仍由新账户的 nav-admin（wrangler.prod.toml）执行，两边共用同一套
+# push.js / secret / KV 数据，旧域仅作后台管理入口。若以后腾出配额，取消下面注释并部署即可。
+# [triggers]
+# crons = ["0 1 * * *", "0 12 * * *"]
 
 # 非敏感变量
 [vars]
 SITE_BASE = "https://cr.72tool.com"
+CF_PAGES_PROJECT = "nav-static"
+SUBMIT_API = "https://nav-admin.706435396.workers.dev"
 
-# 注意：INIT_PASSWORD / TOKEN_SECRET / TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID /
-# X_CONSUMER_KEY / X_CONSUMER_SECRET / X_ACCESS_TOKEN / X_ACCESS_TOKEN_SECRET
-# 均通过 `wrangler secret put` 设置，不写入此文件、不提交、不落盘到配置。
+# 凭证一律用 `wrangler secret put` inline 设置，不写入此文件：
+# INIT_PASSWORD / TOKEN_SECRET / CF_API_TOKEN / CF_ACCOUNT_ID
+# TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID
+# BLUESKY_IDENTIFIER / BLUESKY_APP_PASSWORD
+# MASTODON_INSTANCE / MASTODON_TOKEN
 # 本地开发时用 .dev.vars（已加入 .gitignore）。
