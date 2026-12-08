@@ -687,7 +687,7 @@
         '<input class="f-url" value="' + esc(link.url) + '" placeholder="https://网址">' +
         '<input class="f-desc" value="' + esc(link.desc || '') + '" placeholder="描述">' +
         '<input class="f-tags" value="' + esc((link.tags || []).join(', ')) + '" placeholder="标签（逗号分隔）">' +
-        '<input class="f-image" value="' + esc(link.image || '') + '" placeholder="预览图片链接（可选）">' +
+        '<input class="f-image" value="' + esc(link.image || '') + '" placeholder="图片链接或网站网址（可选）">' +
         '<button class="icon-btn cats" title="显示在其它分类">🏷</button>' +
         '<button class="icon-btn i18n" title="多语言名称与描述">🌐</button>' +
         '<button class="icon-btn del" title="删除这条网址">✕</button>';
@@ -870,7 +870,7 @@
     if (!token) { toast('请先登录'); return; }
     var opts = collectCatOptions(state, '', []);
     if (!opts.length) { toast('请先创建分类'); return; }
-    var html = '<p>每行一条：<code>网址</code> 或 <code>名称 | 网址 | 描述 | 标签 | 预览图片链接</code>。图片可留空，例如 <code>名称 | 网址 | 描述 | 标签 |</code>；最多 200 条。第一条为主分类，勾选的其它分类会同时显示这批网址。</p>'
+    var html = '<p>每行一条：<code>网址</code> 或 <code>名称 | 网址 | 描述 | 标签 | 预览图</code>。预览图可填图片链接，也可直接填网站网址（自动取该站图标）；可留空，例如 <code>名称 | 网址 | 描述 | 标签 |</code>；最多 200 条。第一条为主分类，勾选的其它分类会同时显示这批网址。</p>'
       + '<label for="bulkCat">主分类</label><select id="bulkCat">'
       + opts.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>'; }).join('')
       + '</select>'

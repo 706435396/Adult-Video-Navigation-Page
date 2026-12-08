@@ -710,9 +710,9 @@
       <div class="field"><label for="fTags">标签（可选）</label><input id="fTags" placeholder="多个标签用逗号分隔，例如：工具, AI"></div>
       <div class="field">
         <label for="fImage" data-i18n-extra="imageLinkLabel">预览图片链接（可选）</label>
-        <input id="fImage" type="text" placeholder="https://example.com/cover.png">
+        <input id="fImage" type="text" placeholder="图片链接或网站网址均可">
         <img id="imagePreview" class="image-preview" alt="预览" hidden>
-        <div class="hint" data-i18n-extra="imageLinkHint">卡片上显示这张图片，留空则用名称首字</div>
+        <div class="hint" data-i18n-extra="imageLinkHint">可填图片链接，或直接填网站网址（自动取该站图标）；留空用名称首字</div>
       </div>
       <details class="i18n-fields"><summary>多语言名称（可选）</summary>
         <div class="field"><label>English</label><input id="iName_en" maxlength="40" placeholder="Name"></div>
@@ -730,8 +730,8 @@
       <div class="field" id="bulkField" hidden>
         <label for="fBulk" data-i18n-extra="bulkImportLabel">批量导入网址（可选）</label>
         <textarea id="fBulk" rows="5" placeholder="https://a.com
-名称 | https://b.com | 描述 | 标签1,标签2"></textarea>
-        <div class="hint" data-i18n-extra="bulkImportHint">每行一条：「网址」或「名称 | 网址 | 描述 | 标签」；最多 200 条。重复网址会合并标签（不会重复建卡）。</div>
+名称 | https://b.com | 描述 | 标签1,标签2 | https://b.com/cover.png"></textarea>
+        <div class="hint" data-i18n-extra="bulkImportHint">每行一条：「网址」或「名称 | 网址 | 描述 | 标签 | 预览图（图片链接或网站网址均可）」；最多 200 条。重复网址会合并标签。</div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" data-close>取消</button>
@@ -1235,19 +1235,19 @@
     },
     imageLinkLabel: { zh:'预览图片链接（可选）', en:'Preview image URL (optional)', es:'URL de imagen (opcional)', fr:'URL de l’image (facultatif)', de:'Bild-URL (optional)' },
     imageLinkHint: {
-      zh:'卡片上显示这张图片，留空则用名称首字',
-      en:'Shown on the card; leave empty to use the name initial',
-      es:'Se muestra en la tarjeta; déjalo vacío para usar la inicial',
-      fr:'Affichée sur la carte ; laissez vide pour utiliser l’initiale',
-      de:'Wird auf der Karte angezeigt; leer lassen für den Anfangsbuchstaben'
+      zh:'可填图片链接，或直接填网站网址（自动取该站图标）；留空用名称首字',
+      en:'Paste an image URL or a website URL (its favicon is used); leave empty for the name initial',
+      es:'Pega una URL de imagen o del sitio (se usa su icono); déjalo vacío para la inicial',
+      fr:'Collez une URL d’image ou du site (son icône sera utilisée) ; vide pour l’initiale',
+      de:'Bild-URL oder Website-URL (Favicon wird genutzt); leer lassen für den Anfangsbuchstaben'
     },
     bulkImportLabel: { zh:'批量导入网址（可选）', en:'Bulk import links (optional)', es:'Importar enlaces (opcional)', fr:'Importer des liens (facultatif)', de:'Links importieren (optional)' },
     bulkImportHint: {
-      zh:'每行一条，支持「网址」或「名称 | 网址 | 描述」；最多 200 条，无效或重复自动跳过。上方单个网址字段也可只填一条。',
-      en:'One per line: "URL" or "Name | URL | Description". Max 200; invalid or duplicate entries are skipped. The single URL field above also works.',
-      es:'Uno por línea: "URL" o "Nombre | URL | Descripción". Máx. 200; se omiten inválidos o duplicados.',
-      fr:'Un par ligne : « URL » ou « Nom | URL | Description ». Max 200 ; les entrées invalides ou en double sont ignorées.',
-      de:'Pro Zeile: „URL" oder „Name | URL | Beschreibung". Max. 200; ungültige oder doppelte Einträge werden übersprungen.'
+      zh:'每行一条：「网址」或「名称 | 网址 | 描述 | 标签 | 预览图」，预览图可填图片链接或网站网址；最多 200 条，无效或重复自动跳过。',
+      en:'One per line: "URL" or "Name | URL | Description | Tags | Preview" (image URL or website URL). Max 200; invalid or duplicate entries are skipped.',
+      es:'Uno por línea: "URL" o "Nombre | URL | Descripción | Etiquetas | Imagen" (URL de imagen o del sitio). Máx. 200.',
+      fr:'Un par ligne : « URL » ou « Nom | URL | Description | Tags | Image » (URL d’image ou du site). Max 200.',
+      de:'Pro Zeile: „URL" oder „Name | URL | Beschreibung | Tags | Bild" (Bild- oder Website-URL). Max. 200.'
     },
     followUs: { zh:'关注我们：', en:'Follow us:', es:'Síguenos:', fr:'Suivez-nous :', de:'Folge uns:' },
     socialX: { zh:'X', en:'X', es:'X', fr:'X', de:'X' },
@@ -1593,6 +1593,16 @@
     return parsed.href;
   }
 
+  // 预览图智能解析：图片直链直接用；普通网站网址自动取该站 favicon.ico
+  function resolvePreviewUrl(raw) {
+    var u = normalizeUrl(raw || '');
+    if (!u) return '';
+    // 已经是图片链接（扩展名结尾，允许带查询串/锚点）
+    if (/\.(png|jpe?g|gif|webp|svg|ico|avif|bmp|tiff?)(\?|#|$)/i.test(u)) return u;
+    // 其它按网站网址处理，取站点根目录下的图标
+    try { return new URL(u).origin + '/favicon.ico'; } catch (e) { return u; }
+  }
+
   function hostOf(url) {
     try { return new URL(url).hostname.replace(/^www\./, ''); }
     catch (e) { return ''; }
@@ -1602,7 +1612,7 @@
   function updateImagePreview() {
     var el = $('imagePreview');
     if (!el) return;
-    var url = normalizeUrl(($('fImage').value || '').trim());
+    var url = resolvePreviewUrl($('fImage').value);
     el.onerror = function () { el.hidden = true; };
     el.onload = function () { el.hidden = false; };
     if (!url) { el.hidden = true; el.removeAttribute('src'); return; }
@@ -1626,10 +1636,15 @@
       line = line.trim();
       if (!line || out.length >= 200) return;
       var parts = line.split(/\s*\|\s*/);
-      var name = '', rawUrl = '', desc = '', tags = [];
+      var name = '', rawUrl = '', desc = '', tags = [], image = '';
       if (parts.length >= 2) {
         name = parts[0].trim(); rawUrl = parts[1].trim();
-        if (parts.length >= 4) {
+        // 第 5 段为预览图（图片链接或网站网址），旧格式 1~4 段保持兼容
+        if (parts.length >= 5) {
+          image = normalizeUrl(parts[4].trim());
+          desc = parts.slice(2, 3).join(' | ').trim();
+          tags = parseTags(parts[3].trim());
+        } else if (parts.length >= 4) {
           desc = parts.slice(2, -1).join(' | ').trim();
           tags = parseTags(parts[parts.length - 1]);
         } else {
@@ -1645,7 +1660,7 @@
       if (!host || (!/\./.test(host) && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host))) return;
       seen[url] = 1;
       if (!name) { try { name = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { name = rawUrl; } }
-      out.push({ id: uid(), name: name.slice(0, 40), url: url, desc: desc.slice(0, 60), tags: tags, i18n: {}, cats: [] });
+      out.push({ id: uid(), name: name.slice(0, 40), url: url, desc: desc.slice(0, 60), tags: tags, i18n: {}, cats: [], image: image });
     });
     return out;
   }
@@ -1806,7 +1821,7 @@
     setMeta('meta[name="description"]', ds || (nm + ' - ' + tr('我的导航页')), 'content', 'description');
     setMeta('meta[property="og:title"]', nm, 'property', null);
     setMeta('meta[property="og:description"]', ds || nm, 'property', null);
-    var img = normalizeUrl(l.image || '');
+    var img = resolvePreviewUrl(l.image || '');
     if (img) setMeta('meta[property="og:image"]', img, 'property', null);
     try {
       var params = new URLSearchParams(location.search); params.delete('lang'); params.set('lang', lang);
@@ -2229,7 +2244,7 @@
   }
 
   function cardHtml(link, catId, rank) {
-    var previewUrl = normalizeUrl(link.image || '');
+    var previewUrl = resolvePreviewUrl(link.image || '');
     var iconHtml = '<span class="icon" style="background:' + colorOf(link.name) + '">' +
       esc(initialOf(linkName(link))) +
       (previewUrl ? '<img src="' + esc(thumbUrl(previewUrl)) + '" alt="" loading="lazy" decoding="async" width="40" height="40" onerror="this.style.display=\'none\'">' : '') +
@@ -2304,7 +2319,7 @@
   // 网址详情页 HTML
   function siteDetailHtml(hit) {
     var l = hit.link, nm = linkName(l), ds = linkDesc(l);
-    var previewUrl = normalizeUrl(l.image || '');
+    var previewUrl = resolvePreviewUrl(l.image || '');
     var iconHtml = '<span class="site-detail-icon" style="background:' + colorOf(l.name) + '">' + esc(initialOf(nm)) +
       (previewUrl ? '<img src="' + esc(thumbUrl(previewUrl)) + '" alt="" loading="lazy" decoding="async" width="56" height="56" onerror="this.style.display=\'none\'">' : '') + '</span>';
     // 面包屑 / 所属分类（含多分类 cats）
